@@ -137,8 +137,8 @@ footer{font-size:14px}
 .dots button{width:14px;height:14px;min-height:14px;padding:0;border-radius:50%;border:2px solid #0a5a83;background:#fff}
 .dots button.on{background:#0a5a83}
 @media(max-width:400px){nav#tabs a{font-size:11px}}
-#scene,#flowcv,#sccv{background:#04202f;border-radius:16px;touch-action:manipulation}
-#scene{cursor:pointer}
+#scene,#flowcv,#sccv,#cellcv{background:#04202f;border-radius:16px;touch-action:manipulation}
+#scene,#cellcv{cursor:pointer}
 .defi{border:2px dashed var(--hot);border-radius:16px;padding:12px 14px;margin-top:14px}
 .deep .defi{border-color:#ff8a6a}
 .defi b{font-family:"Space Grotesk",sans-serif;font-size:17px}
@@ -163,7 +163,7 @@ footer{font-size:14px}
  <a href="#accueil" data-v="accueil"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="9" rx="1.5"/><path d="M4 18h16M8 6V4M16 6V4"/></svg>Accueil</a>
  <a href="#impact" data-v="impact"><svg viewBox="0 0 24 24"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>Impact</a>
  <a href="#canal" data-v="canal"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20M5 12h4m3 0h4m3 0h2"/></svg>Canal</a>
- <a href="#coupe" data-v="coupe"><svg viewBox="0 0 24 24"><path d="M4 4h16v5H4zM4 11h16v2H4zM4 15h16v5H4z"/></svg>Coupe</a>
+ <a href="#coupe" data-v="coupe"><svg viewBox="0 0 24 24"><rect x="7" y="4" width="10" height="14" rx="1"/><path d="M5 20h14M4 4v14M20 4v14"/></svg>Cellule</a>
  <a href="#court-circuit" data-v="court-circuit"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-2 8 8-12h-6z"/></svg>Court-circuit</a>
  <a href="#quiz" data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.1"/></svg>Quiz</a>
 </nav>
@@ -231,7 +231,7 @@ footer{font-size:14px}
    <div class="links">
     <a href="#impact"><b>Impact</b>Frappez ou percez une cellule et suivez, étape par étape, le court-circuit, les gaz, le feu et la réaction en chaîne.</a>
     <a href="#canal"><b>Canal</b>Injectez de l'encre : laminaire ou turbulent ? Sept corrélations de Nusselt face à face.</a>
-    <a href="#coupe"><b>Coupe</b>Changez matériaux et épaisseurs, voyez la chaleur en 2D.</a>
+    <a href="#coupe"><b>Cellule</b>Posez des plaques froides où vous voulez et voyez la chaleur dans la cellule.</a>
     <a href="#court-circuit"><b>Court-circuit</b>Déclenchez-le vous-même et regardez la réaction en chaîne.</a>
     <a href="#quiz"><b>Quiz</b>Six questions, réponses expliquées.</a>
    </div>
@@ -326,26 +326,42 @@ footer{font-size:14px}
 <!-- ============ COUPE ============ -->
 <section class="view" id="v-coupe" hidden>
  <div class="band deep">
-  <div class="wrap">
-   <h2>La coupe, entièrement réglable</h2>
-   <p class="mut">La barre la plus longue est le maillon faible.</p>
-   <div class="kpis">
-    <div class="kpi"><b id="g-tmax">37,8 °C</b><span>T max, cellule aval</span></div>
-    <div class="kpi"><b id="g-rext">0,12 K/W</b><span>base → glycol</span></div>
-    <div class="kpi"><b id="g-bi">Bi = 1,2</b><span><button class="g" data-g="Bi">Biot</button> de la cellule</span></div>
+  <div class="wrap grid2 g37" style="align-items:start">
+   <div>
+    <h2>Par où sortir la chaleur de la cellule ?</h2>
+    <p class="mut">Touchez un bord de la cellule pour y poser ou retirer une plaque froide. La carte montre la température dans la cellule, coupée en deux.</p>
+    <div class="seg" id="cf-pre"></div>
+    <div class="kpis">
+     <div class="kpi"><b id="g-tmax">37,8 °C</b><span>point le plus chaud</span></div>
+     <div class="kpi"><b id="g-dt">9 K</b><span>écart dans la cellule</span></div>
+     <div class="kpi"><b id="g-np">1</b><span>plaques froides par cellule</span></div>
+    </div>
+    <div class="defi" id="defi-coupe"></div>
    </div>
-   <div class="defi" id="defi-coupe"></div>
+   <div><canvas id="cellcv" aria-label="Carte de température dans la cellule vue en coupe, avec les plaques froides choisies"></canvas><p class="small mut" id="cell-cap" style="margin-top:6px"></p></div>
+  </div>
+ </div>
+ <div class="band pan">
+  <div class="wrap grid2">
+   <div>
+    <h3>Les quatre solutions comparées</h3>
+    <div id="cf-bars"></div>
+    <p class="small mut">Barre : point le plus chaud. Chiffre de droite : écart de température dans la cellule, qui fait vieillir les électrodes de façon inégale.</p>
+   </div>
+   <div>
+    <h3>Pourquoi le fond gagne avec une seule plaque</h3>
+    <div class="fxs" id="cf-fx"></div>
+    <p class="small">La cellule est un empilement de feuilles. La chaleur file le long des feuilles de cuivre et d'aluminium (λ ≈ 25 W/m·K), mais traverse mal l'empilement (λ ≈ 1). Refroidir par le fond profite de la bonne direction.</p>
+   </div>
   </div>
  </div>
  <div class="band">
   <div class="wrap grid2">
    <div class="ctl" id="ctl-coupe"></div>
-   <div class="stack3">
-    <h3>Où se perd la température</h3>
+   <div>
+    <h3>Sous la cellule : où se perd la température</h3>
     <div id="layerbars"></div>
-    <h3 style="margin-top:12px">La chaleur en 2D autour d'un canal</h3>
-    <canvas id="fd" height="300" aria-label="Carte des températures dans la coupe de la plaque froide"></canvas>
-    <div id="fd-out" class="small"></div>
+    <p class="small mut">Cellule aval, refroidie par le fond comme dans le rapport. Changez les matériaux à gauche : seule la part hors cellule bouge.</p>
    </div>
   </div>
  </div>
@@ -655,7 +671,7 @@ function ctlHTML(keys,pre){return keys.map(k=>{const c=CT[k],id=pre+k;
 $('#ctl-home').innerHTML=ctlHTML(['C','q','Tin'],'ho-');
 $('#ctl-flow').innerHTML=ctlHTML(['q','fl'],'cf-');
 $('#ctl-canal').innerHTML=ctlHTML(['w','h','nc','Ks','rug'],'ca-')+'<p class="small mut" id="ca-geo"></p><button id="reset1">Revenir au cas du rapport</button>';
-$('#ctl-coupe').innerHTML='<div class="seg" id="presets"></div>'+ctlHTML(['tim','etim','pl','epl','nc','w','h','fl','q','C','Tin'],'co-')+'<button id="reset2">Revenir au cas du rapport</button>';
+$('#ctl-coupe').innerHTML='<h3>Matériaux sous la cellule</h3><div class="seg" id="presets"></div>'+ctlHTML(['tim','etim','pl','epl','nc','w','h','fl','q','C','Tin'],'co-')+'<button id="reset2">Revenir au cas du rapport</button>';
 const PRE=[['Rapport',{}],['Contact raté',{tim:'air',etim:0.2}],['Plaque cuivre',{pl:'cu'}],['Plaque plastique',{pl:'pa',epl:2}],['1 seul canal large',{nc:1,w:20,h:3}],['Micro-canaux',{nc:6,w:4,h:1}]];
 $('#presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
 $('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;S=Object.assign({},DEF,PRE[+b.dataset.p][1],{corr:S.corr});sync();render()};
@@ -972,26 +988,67 @@ $('#nu-user').addEventListener('input',schedule);
 
 /* ---------- coupe ---------- */
 function heat(t){t=Math.min(Math.max(t,0),1);const st=[[0,[20,90,170]],[0.35,[60,190,220]],[0.6,[250,210,90]],[0.8,[245,120,50]],[1,[200,30,30]]];for(let i=1;i<st.length;i++)if(t<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],u=(t-a)/(b-a);return `rgb(${ca.map((v,j)=>Math.round(v+(cb[j]-v)*u)).join(',')})`}}
+/* ---------- coupe : par où refroidir la cellule ---------- */
+const CF={b:true,l:false,r:false,t:false};
+const CFP=[['Fond (rapport)',{b:true,l:false,r:false,t:false}],['Une face',{b:false,l:true,r:false,t:false}],['Deux faces',{b:false,l:true,r:true,t:false}],['Fond + deux faces',{b:true,l:true,r:true,t:false}]];
+function cellFD(Q,Tf,hEq,F){
+ const nx=24,nz=60,e=CELL.e,H=CELL.H,dx=e/nx,dz=H/nz,lx=1,lz=CELL.lp,qv=Q/CELL.V,N=nx*nz;
+ const T=new Float64Array(N).fill(Tf+10),gE=dz/(dx/(2*lx)+1/hEq),gZ=dx/(dz/(2*lz)+1/hEq),gx=lx*dz/dx,gz=lz*dx/dz;
+ const om=1.9;let it=0;
+ for(;it<20000;it++){let mx=0;
+  for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const n=k*nx+i;let s=qv*dx*dz,d=0;
+   if(i>0){s+=gx*T[n-1];d+=gx}else if(F.l){s+=gE*Tf;d+=gE}
+   if(i<nx-1){s+=gx*T[n+1];d+=gx}else if(F.r){s+=gE*Tf;d+=gE}
+   if(k>0){s+=gz*T[n-nx];d+=gz}else if(F.b){s+=gZ*Tf;d+=gZ}
+   if(k<nz-1){s+=gz*T[n+nx];d+=gz}else if(F.t){s+=gZ*Tf;d+=gZ}
+   const tn=s/d,dd=tn-T[n];T[n]+=om*dd;if(Math.abs(dd)>mx)mx=Math.abs(dd)}
+  if(mx<2e-4)break}
+ let tmax=-1e9,tmin=1e9;for(const v of T){tmax=Math.max(tmax,v);tmin=Math.min(tmin,v)}
+ return {T,nx,nz,tmax,tmin}}
+let CFr=null;
 function renderCoupe(){
- const r=regime(S);
- $('#g-tmax').textContent=fr(r.Tmax,1)+' °C';$('#g-tmax').className=r.Tmax>45?'hot':'';
- defi($('#defi-coupe'),'Descendez sous 35 °C sans toucher au glycol ni au courant (2C, 2 L/min, 20 °C).',S.C===2&&S.q===2&&S.Tin===20&&r.Tmax<35,`${fr(r.Tmax,1)} °C. Regardez quelle barre a le plus baissé.`,'Indice : la cellule elle-même ne se change pas. Il reste l’interface et les canaux.');
- $('#g-rext').textContent=sig(r.R.ext,2)+' K/W';
- const Bi=r.R.cell_moy*3/2/r.R.ext*0+ (1/(r.R.ext*CELL.A))*CELL.H/CELL.lp;$('#g-bi').textContent='Bi = '+fr(Bi,1);
+ const r=regime(S),cel=r.cells[1],hEq=1/(r.R.ext*CELL.A),n=(CF.b|0)+(CF.l|0)+(CF.r|0)+(CF.t|0);
  bars($('#layerbars'),layerItems(r));
- const cv=$('#fd'),cel=r.cells[1],F=fd2D(S,cel.Q,cel.Tfm,r.h);
- const W=cv.clientWidth||340,dpr=window.devicePixelRatio||1;
- const Ht=F.ys.reduce((a,b)=>a+b.dy,0),Hpx=Math.min(320,Math.max(160,W*Ht/(2*F.W)));
- cv.width=W*dpr;cv.height=Hpx*dpr;cv.style.height=Hpx+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);
- let lo=1e9;for(let k=0;k<F.T.length;k++)if(!F.fl[k])lo=Math.min(lo,F.T[k]);const hi=Math.max(F.tmax,lo+0.5);const mL=4,mR=4,w2=(W-mL-mR)/2;
- let y=0;for(let j=0;j<F.ny;j++){const dy=F.ys[j].dy/Ht*Hpx;for(let i=0;i<F.nx;i++){const k=j*F.nx+i;g.fillStyle=F.fl[k]?'#0b3550':heat((F.T[k]-lo)/(hi-lo));const xw=w2/F.nx;
-  g.fillRect(mL+w2+i*xw,y,xw+0.6,dy+0.6);g.fillRect(mL+w2-(i+1)*xw,y,xw+0.6,dy+0.6)}y+=dy}
- const tc=getComputedStyle(document.body).color;g.font='600 12px Inter, sans-serif';g.fillStyle='#fff';g.textAlign='center';
- const ych=(S.etim+S.epl+S.h/2)/1000/Ht*Hpx;g.fillText('glycol '+fr(F.Tf,1)+' °C',mL+w2,ych+4);
- g.textAlign='left';g.fillStyle='#0b2230';g.fillText('haut : '+fr(F.tmax,1)+' °C',mL+6,14);
- const T1D=cel.Tfm+cel.Q*r.R.ext,d=100*((F.tmax-F.Tf)-(T1D-F.Tf))/(T1D-F.Tf);
- $('#fd-out').innerHTML=`Coupe d’un canal et de ses deux demi-cloisons, pas de ${fr(F.pitch*1000,1)} mm. Bleu foncé à rouge : de ${fr(lo,1)} à ${fr(hi,1)} °C.<br>Base de la cellule : modèle 1D <b>${fr(T1D,1)} °C</b>, calcul 2D <b>${fr(F.tmax,1)} °C</b> au plus chaud (${fr(F.tmean,1)} °C en moyenne). Écart sur l’échauffement : <b class="${d>10?'hot':'okc'}">${d>0?'+':''}${fr(d,0)} %</b>. ${d>10?'Le modèle 1D est optimiste : la chaleur doit contourner la cloison, l’effet d’ailette est mauvais. Rapprochez les canaux ou épaississez la plaque.':d<-10?'Le modèle 1D est prudent : en 2D, le fond du canal et les cloisons échangent aussi, comme des ailettes. Le rapport surestime un peu la température, ce qui va dans le sens de la sécurité.':'Les deux modèles sont d’accord : le modèle 1D est validé pour cette géométrie.'}`;
-}
+ $('#cf-pre').innerHTML=CFP.map(([nm,f],i)=>`<button data-p="${i}" aria-pressed="${['b','l','r','t'].every(k=>f[k]===CF[k])}">${nm}</button>`).join('');
+ const res=n?cellFD(cel.Q,cel.Tfm,hEq,CF):null;CFr={res,cel,hEq,n};
+ $('#g-tmax').textContent=n?fr(res.tmax,1)+' °C':'∞';$('#g-tmax').className=n&&res.tmax>45?'hot':'';
+ $('#g-dt').textContent=n?fr(res.tmax-res.tmin,1)+' K':'–';$('#g-np').textContent=String(n);
+ $('#cell-cap').textContent=n?`Cellule aval : ${fr(cel.Q,1)} W produits, glycol à ${fr(cel.Tfm,1)} °C. Hauteur 125 mm, épaisseur 45 mm (dessinée élargie).`:'Aucune plaque : la chaleur ne sort plus, la température monte sans limite.';
+ const all=CFP.map(([nm,f])=>{const x=cellFD(cel.Q,cel.Tfm,hEq,f);return {nm,tm:x.tmax,dt:x.tmax-x.tmin,np:(f.b|0)+(f.l|0)+(f.r|0)}});
+ const mx=Math.max(...all.map(a=>a.tm-cel.Tfm));
+ $('#cf-bars').innerHTML=all.map(a=>`<div class="hbar"><span>${a.nm}<br><span class="small mut">${a.np} plaque${a.np>1?'s':''}</span></span><span class="tr"><i style="width:${(100*(a.tm-cel.Tfm)/mx).toFixed(1)}%;background:${a.tm>45?'var(--hot)':'var(--blue)'}"></i></span><b>${fr(a.tm,1)} °C<br><span class="small mut">écart ${fr(a.dt,1)} K</span></b></div>`).join('');
+ const Ab=CELL.L*CELL.e,Al=CELL.L*CELL.H,Rb=CELL.H/(2*CELL.lp*Ab),Rl=CELL.e/(2*1*Al);
+ $('#cf-fx').innerHTML=`<div class="fx"><span>Par le fond : long chemin, bonne direction</span>R = H/(2·λ<sub>//</sub>·S) = 0,125/(2 × 25 × ${fr(Ab,4)}) = <b>${fr(Rb,2)} K/W</b></div>
+ <div class="fx"><span>Par une face : grande surface, mauvaise direction</span>R = e/(2·λ<sub>⊥</sub>·S) = 0,045/(2 × 1 × ${fr(Al,4)}) = <b>${fr(Rl,2)} K/W</b></div>`;
+ const win=n>0&&n<=2&&res.tmax<31;
+ defi($('#defi-coupe'),'Descendez sous 31 °C au point chaud avec deux plaques au plus.',win,`${fr(res&&res.tmax,1)} °C avec ${n} plaque${n>1?'s':''}. On gagne près de 8 K, mais il faut doubler les plaques et les circuits de glycol. Sous 45 °C, le fond seul suffit : c’est le choix du rapport.`,'Indice : comparez les chiffres des quatre solutions ci-dessous, puis touchez les bords.');
+ drawCell()}
+function drawCell(){const cv=$('#cellcv');if(!cv||!CFr)return;const W1=cv.clientWidth||340,H=Math.round(Math.min(420,Math.max(300,W1*1.0)));const {g,W}=cvSetup(cv,H);
+ const pl=Math.max(14,W*0.05),ch=H-2*pl-30,cw=Math.min(W-2*pl-100,ch*CELL.e/CELL.H*1.9),x0=(W-cw)/2,y0=pl+18;
+ g.clearRect(0,0,W,H);const {res,cel,n}=CFr;
+ if(res){const lo=cel.Tfm,hi=Math.max(res.tmax,lo+1);const dx=cw/res.nx,dz=ch/res.nz;
+  for(let k=0;k<res.nz;k++)for(let i=0;i<res.nx;i++){g.fillStyle=tc(res.T[k*res.nx+i],lo-2,hi);g.fillRect(x0+i*dx,y0+ch-(k+1)*dz,dx+0.6,dz+0.6)}
+  // point chaud
+  let km=0;for(let k=0;k<res.T.length;k++)if(res.T[k]>res.T[km])km=k;const ix=km%res.nx,iz=Math.floor(km/res.nx);
+  const px=x0+(ix+0.5)*dx,pz=y0+ch-(iz+0.5)*dz;g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(px,pz,7,0,7);g.stroke();
+  g.fillStyle='#fff';g.font='700 14px Inter,sans-serif';g.textAlign='center';const ly=pz<y0+30?pz+24:pz-12;g.fillText('point chaud '+fr(res.tmax,1)+' °C',Math.min(Math.max(px,x0+70),x0+cw-70),ly)}
+ else{g.fillStyle='#ff5a1f';g.fillRect(x0,y0,cw,ch)}
+ g.strokeStyle='#e9f4f9';g.lineWidth=1.5;g.strokeRect(x0,y0,cw,ch);
+ // bornes
+ g.fillStyle='#d8dee3';g.fillRect(x0+cw*0.1,y0-10,cw*0.25,10);g.fillStyle='#b87333';g.fillRect(x0+cw*0.65,y0-10,cw*0.25,10);
+ // plaques
+ const plate=(x,y,w,h,on)=>{g.fillStyle=on?'#1b8fd0':'rgba(255,255,255,.08)';g.strokeStyle=on?'#8fd3ff':'rgba(255,255,255,.35)';g.setLineDash(on?[]:[5,4]);g.lineWidth=1.5;g.fillRect(x,y,w,h);g.strokeRect(x,y,w,h);g.setLineDash([])};
+ plate(x0,y0+ch+3,cw,pl-4,CF.b);plate(x0-pl+1,y0,pl-4,ch,CF.l);plate(x0+cw+3,y0,pl-4,ch,CF.r);
+ g.fillStyle='#e9f4f9';g.font='600 12px Inter,sans-serif';g.textAlign='center';
+ g.fillText(CF.b?'plaque (fond)':'+ fond',x0+cw/2,y0+ch+pl+12);
+ g.save();g.translate(x0-pl-6,y0+ch/2);g.rotate(-Math.PI/2);g.fillText(CF.l?'plaque':'+ face',0,0);g.restore();
+ g.save();g.translate(x0+cw+pl+10,y0+ch/2);g.rotate(Math.PI/2);g.fillText(CF.r?'plaque':'+ face',0,0);g.restore();
+ g.fillText('bornes : pas de plaque possible',W/2,12);
+ CFr.hit={x0,y0,cw,ch,pl}}
+$('#cellcv').addEventListener('click',e=>{if(!CFr||!CFr.hit)return;const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,{x0,y0,cw,ch}=CFr.hit;
+ let k=null;if(y>y0+ch-ch*0.15)k='b';else if(x<x0+cw*0.35)k='l';else if(x>x0+cw*0.65)k='r';
+ if(k){CF[k]=!CF[k];renderCoupe()}});
+$('#cf-pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;Object.assign(CF,CFP[+b.dataset.p][1]);renderCoupe()};
 
 /* ---------- court-circuit ---------- */
 const SC={type:'int',Risc:0.3,soc:1,Rcc:0.002,prot:'pyro',scen:'fast',Pch:5,Tset:20,sec:true,V:6,inter:'rap'};

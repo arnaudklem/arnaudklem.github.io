@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plaque froide batterie</title>
+<meta name="claude:search" content="Site interactif qui accompagne un poster de transferts thermiques sur le refroidissement d'un module de batterie de véhicule électrique par plaque froide à eau glycolée. On y règle le débit, la géométrie et les matériaux, on compare les corrélations de Nusselt et les pertes de charge, on simule un court-circuit interne ou externe et l'effet du chiller, puis on se teste avec un quiz. Pensé pour le téléphone, comme un simulateur pédagogique.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#07161d);--ink:light-dark(#0b2230,#e4eef2);--mut:light-dark(#4d6573,#9db4bf);
+--pan:light-dark(#e6f1f6,#0f2731);--line:light-dark(#c9dbe4,#24414d);
+--blue:light-dark(#0a5a83,#4fb3e8);--deep:#06324b;--hot:light-dark(#e8401c,#ff6a45);--warn:light-dark(#b26b00,#f2b443);--ok:light-dark(#1f7a4d,#5cd08f);
+--tim:light-dark(#d9468f,#f07ab4);--al:light-dark(#9aa9b3,#7d8e99)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(32px,7vw,52px)}h2{font-size:clamp(26px,5vw,38px)}h3{font-size:20px}
+p{margin:.4em 0 .8em;max-width:68ch}
+a{color:var(--blue)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.deep{background:var(--deep);color:#e9f4f9}.deep .mut{color:#a9c6d4}.deep a{color:#8fd3ff}
+.pan{background:var(--pan)}
+.mut{color:var(--mut)}.small{font-size:14px}
+.grid2{display:grid;gap:24px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:860px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.g37{grid-template-columns:minmax(0,3fr) minmax(0,4fr)}body{padding-bottom:0;padding-top:58px}}
+nav#tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;background:var(--deep);border-top:1px solid #1d4d66;padding-bottom:env(safe-area-inset-bottom,0)}
+@media(min-width:860px){nav#tabs{top:0;bottom:auto;border:0;padding:0 max(5vw,16px);justify-content:flex-start;gap:4px}}
+nav#tabs a{flex:1;color:#cfe6f1;text-decoration:none;text-align:center;font:600 13px/1.2 Inter,sans-serif;padding:10px 2px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+@media(min-width:860px){nav#tabs a{flex:none;flex-direction:row;padding:0 16px;font-size:15px}}
+nav#tabs a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+nav#tabs a[aria-current=page]{color:#fff;background:#0a4a6c;box-shadow:inset 0 -3px 0 var(--hot)}
+nav#tabs a:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.view[hidden]{display:none}
+/* controls */
+.ctl{display:grid;gap:14px}
+.f label{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.f label output{font-weight:600;color:var(--blue);white-space:nowrap}
+.f .hint{font-size:13px;color:var(--mut);margin-top:2px}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue);margin:0}
+select,input[type=number]{width:100%;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+button{font:600 16px Inter,sans-serif;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 16px;cursor:pointer}
+button.pri{background:var(--hot);border-color:var(--hot);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px}
+.pan .card{border-color:transparent}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:12px 0}
+.kpi b{display:block;font:700 clamp(26px,6vw,36px)/1 "Space Grotesk",sans-serif}
+.kpi span{font-size:13px;color:var(--mut)}
+.deep .kpi span{color:#a9c6d4}
+.hot{color:var(--hot)}.okc{color:var(--ok)}.warnc{color:var(--warn)}
+svg.chart{width:100%;display:block;overflow:visible}
+svg.chart text{font:12px Inter,sans-serif;fill:var(--mut)}
+svg.chart .ax{stroke:var(--line)}svg.chart .gr{stroke:var(--line);stroke-dasharray:2 4}
+.rows{display:grid;gap:6px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:left;font-weight:400;cursor:pointer;width:100%}
+.row[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue)}
+.row .nm{font-weight:600;font-size:15px;display:flex;gap:8px;align-items:center}
+.row .sw{width:14px;height:4px;border-radius:2px;flex:none}
+.row .bar{grid-column:1/-1;height:8px;border-radius:4px;background:var(--pan);overflow:hidden}
+.row .bar i{display:block;height:100%;border-radius:4px}
+.row .val{font:600 15px "Space Grotesk",sans-serif;white-space:nowrap}
+.row .meta{grid-column:1/-1;font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--pan);color:var(--mut)}
+.tag.bad{background:color-mix(in srgb,var(--hot) 16%,transparent);color:var(--hot)}
+.tag.good{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.g{border:0;background:none;padding:0;min-height:0;font:inherit;color:inherit;border-bottom:2px dotted var(--blue);border-radius:0;cursor:help}
+#gl{position:fixed;left:12px;right:12px;bottom:92px;z-index:30;max-width:520px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:14px 16px;box-shadow:0 8px 30px #0006}
+#gl[hidden]{display:none}#gl b{display:block;font-family:"Space Grotesk",sans-serif;font-size:18px}
+#gl button{position:absolute;top:6px;right:6px;background:none;border:0;color:inherit;min-height:36px}
+.steps{display:grid;gap:0;margin:8px 0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.steps li b{font:700 15px "Space Grotesk",sans-serif}
+.steps li.no{opacity:.45}
+.verdict{border-radius:16px;padding:16px;color:#fff;background:var(--ok)}
+.verdict.bad{background:var(--hot)}.verdict.mid{background:var(--warn)}
+.verdict b{font:700 22px/1.15 "Space Grotesk",sans-serif;display:block}
+.hbar{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.hbar .tr{height:14px;background:var(--pan);border-radius:7px;overflow:hidden}.hbar .tr i{display:block;height:100%}
+canvas{width:100%;display:block;border-radius:12px}
+.stack3{display:grid;gap:12px}
+.flow{fill:none;stroke:#7fd3ff;stroke-width:3;stroke-dasharray:4 14;animation:fl 1.4s linear infinite}
+.heat{animation:hp 2.4s ease-in-out infinite}
+@keyframes fl{to{stroke-dashoffset:-36}}@keyframes hp{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.flow,.heat{animation:none}}
+.q{margin:0 0 18px}.q .opts{display:grid;gap:8px;margin-top:8px}
+.q .opts button{text-align:left;border-radius:12px;font-weight:400}
+.q .opts button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.q .opts button.wrong{background:var(--hot);border-color:var(--hot);color:#fff}
+.q .ex{font-size:15px;margin-top:8px}
+.links{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.links a{display:block;text-decoration:none;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px}
+.links a b{font:700 20px "Space Grotesk",sans-serif;color:var(--blue);display:block;margin-bottom:4px}
+.note{border-left:4px solid var(--blue);padding:4px 0 4px 12px;margin:12px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left}
+footer{font-size:14px}
+#imcv{background:#04202f;border-radius:16px}
+.story{background:#fff;color:#0b2230;border-radius:16px;padding:14px 16px;margin-top:10px;min-height:150px}
+.story .mut{color:#4d6573}.story .fx{background:#eef5f9}.deep .story .fx b,.story .fx b{color:#c8371e}
+.story h3{margin:2px 0 6px}
+.dots{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.dots button{width:14px;height:14px;min-height:14px;padding:0;border-radius:50%;border:2px solid #0a5a83;background:#fff}
+.dots button.on{background:#0a5a83}
+@media(max-width:400px){nav#tabs a{font-size:11px}}
+#scene,#flowcv,#sccv{background:#04202f;border-radius:16px;touch-action:manipulation}
+#scene{cursor:pointer}
+.defi{border:2px dashed var(--hot);border-radius:16px;padding:12px 14px;margin-top:14px}
+.deep .defi{border-color:#ff8a6a}
+.defi b{font-family:"Space Grotesk",sans-serif;font-size:17px}
+.defi.won{border-style:solid;border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent)}
+.fxs{display:grid;gap:8px;margin:10px 0}
+.fx{font:italic 17px/1.4 "Cambria Math","STIX Two Math",Georgia,serif;background:color-mix(in srgb,currentColor 7%,transparent);border-radius:12px;padding:8px 12px;overflow-x:auto}
+.fx span{display:block;font:600 13px/1.3 Inter,sans-serif;opacity:.75;font-style:normal;margin-bottom:2px}
+.fx b{font-style:normal;color:var(--hot)}
+.deep .fx b{color:#ffb199}
+.player{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;margin-top:10px}
+.player output{font:700 18px "Space Grotesk",sans-serif;min-width:5.5em;text-align:right}
+@media(max-width:520px){.player{grid-template-columns:minmax(0,1fr) auto}.player button{grid-column:1/-1}}
+.stagewrap{position:relative;margin-top:8px}
+.toast{margin-top:8px;min-height:44px;background:#fff;color:#0b2230;border-radius:12px;padding:10px 12px;font-weight:600;font-size:15px}
+.toast.off{visibility:hidden}
+.deep .kpi b.hot{color:#ff8a6a}
+</style>
+</head>
+<body>
+
+<nav id="tabs" aria-label="Sections">
+ <a href="#accueil" data-v="accueil"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="9" rx="1.5"/><path d="M4 18h16M8 6V4M16 6V4"/></svg>Accueil</a>
+ <a href="#impact" data-v="impact"><svg viewBox="0 0 24 24"><path d="M12 3c2 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>Impact</a>
+ <a href="#canal" data-v="canal"><svg viewBox="0 0 24 24"><path d="M2 8h20M2 16h20M5 12h4m3 0h4m3 0h2"/></svg>Canal</a>
+ <a href="#coupe" data-v="coupe"><svg viewBox="0 0 24 24"><path d="M4 4h16v5H4zM4 11h16v2H4zM4 15h16v5H4z"/></svg>Coupe</a>
+ <a href="#court-circuit" data-v="court-circuit"><svg viewBox="0 0 24 24"><path d="M13 2 5 14h6l-2 8 8-12h-6z"/></svg>Court-circuit</a>
+ <a href="#quiz" data-v="quiz"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.5V14M12 17.5v.1"/></svg>Quiz</a>
+</nav>
+
+<!-- ============ ACCUEIL ============ -->
+<section class="view" id="v-accueil">
+ <div class="band deep">
+  <div class="wrap">
+   <h1>Pilotez le refroidissement d'une batterie</h1>
+   <p class="mut">Bougez les curseurs. Touchez une couche du dessin pour voir sa formule.</p>
+   <div class="grid2 g37" style="align-items:start">
+    <div><canvas id="scene" aria-label="Animation : deux cellules sur la plaque froide, la chaleur descend vers le glycol qui circule"></canvas><div class="kpis" id="ho-ro"></div></div>
+    <div class="ctl"><div id="ctl-home" class="ctl"></div><div class="defi" id="defi-home"></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="band">
+  <div class="wrap">
+   <div class="links">
+    <a href="#impact"><b>Impact</b>Frappez ou percez une cellule et suivez, étape par étape, le court-circuit, les gaz, le feu et la réaction en chaîne.</a>
+    <a href="#canal"><b>Canal</b>Injectez de l'encre : laminaire ou turbulent ? Sept corrélations de Nusselt face à face.</a>
+    <a href="#coupe"><b>Coupe</b>Changez matériaux et épaisseurs, voyez la chaleur en 2D.</a>
+    <a href="#court-circuit"><b>Court-circuit</b>Déclenchez-le vous-même et regardez la réaction en chaîne.</a>
+    <a href="#quiz"><b>Quiz</b>Six questions, réponses expliquées.</a>
+   </div>
+   <p class="small mut" style="margin-top:16px">Pack complet en 3D, four et recharge rapide : <a href="https://automo10.github.io/emballement-batterie/">simulateur 3D du groupe</a></p>
+  </div>
+ </div>
+</section>
+
+
+<!-- ============ IMPACT ============ -->
+<section class="view" id="v-impact" hidden>
+ <div class="band deep">
+  <div class="wrap grid2 g37" style="align-items:start">
+   <div>
+    <h2>Que se passe-t-il après un choc ?</h2>
+    <div class="seg" id="im-kind" role="group" aria-label="Type d'agression">
+     <button data-m="crush" aria-pressed="true">Écrasement</button><button data-m="nail" aria-pressed="false">Perforation par un clou</button>
+    </div>
+    <div class="ctl" id="ctl-im" style="margin-top:12px"></div>
+    <button class="pri" id="im-go" style="margin-top:14px;width:100%">Lancer l'impact</button>
+   </div>
+   <div>
+    <canvas id="imcv" aria-label="Animation en coupe : l'objet frappe la cellule du milieu, puis court-circuit, échauffement, gaz, flammes et cellules voisines"></canvas>
+    <div class="story" id="im-story"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ CANAL ============ -->
+<section class="view" id="v-canal" hidden>
+ <div class="band deep">
+  <div class="wrap grid2">
+   <div>
+    <h2>Dans le canal</h2>
+    <p class="mut">Injectez de l'encre, puis changez le débit ou le fluide.</p>
+    <canvas id="flowcv" aria-label="Animation de l'écoulement dans un canal, vu de côté, avec le profil de vitesse"></canvas>
+    <div class="seg" style="margin:10px 0"><button id="ink" class="pri">Injecter de l'encre</button></div>
+    <div class="ctl" id="ctl-flow"></div>
+   </div>
+   <div>
+    <div class="kpis">
+     <div class="kpi"><b id="c-re">146</b><span><button class="g" data-g="Re">Reynolds</button> · <span id="c-reg">laminaire</span></span></div>
+     <div class="kpi"><b id="c-gz">64</b><span><button class="g" data-g="Gz">Graetz</button> · <span id="c-gzt">entrée thermique</span></span></div>
+     <div class="kpi"><b id="c-dp">179 Pa</b><span>perte de charge</span></div>
+     <div class="kpi"><b id="c-pp">0,015 W</b><span>pompe d'un module</span></div>
+    </div>
+    <div class="fxs" id="forms"></div>
+    <div class="defi" id="defi-canal"></div>
+   </div>
+  </div>
+ </div>
+ <div class="band">
+  <div class="wrap grid2">
+   <div class="ctl" id="ctl-canal"></div>
+   <div>
+    <h3>Nusselt selon Reynolds</h3>
+    <svg class="chart" id="ch-nu" aria-label="Nombre de Nusselt en fonction du Reynolds pour chaque corrélation"></svg>
+    <p class="small mut">Plein : valable. Pointillés : hors domaine. Rond : vous.</p>
+   </div>
+  </div>
+ </div>
+ <div class="band pan">
+  <div class="wrap grid2">
+   <div>
+    <h3>Laquelle croire ? Touchez-en une</h3>
+    <div class="rows" id="nu-rows"></div>
+   </div>
+   <div>
+    <h3>Votre Nu (CFD ou mesure)</h3>
+    <div class="f"><label for="nu-user">Nu obtenu</label><input type="number" id="nu-user" inputmode="decimal" min="0" step="0.1" placeholder="par exemple 4,2"></div>
+    <div id="nu-user-out" class="small" style="margin-top:8px"></div>
+   </div>
+  </div>
+ </div>
+ <div class="band">
+  <div class="wrap grid2">
+   <div>
+    <h3>Frottement f selon Reynolds</h3>
+    <svg class="chart" id="ch-f" aria-label="Coefficient de frottement de Darcy en fonction du Reynolds"></svg>
+    <div class="scroll"><table id="dp-tab"></table></div>
+   </div>
+   <div>
+    <h3>Refroidir mieux coûte de la pompe</h3>
+    <svg class="chart" id="ch-par" aria-label="Température maximale en fonction de la puissance de pompe pour trois hauteurs de canal"></svg>
+    <p class="small mut">Chaque courbe : débit de 0,25 à 12 L/min. En bas à gauche, c'est mieux.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ COUPE ============ -->
+<section class="view" id="v-coupe" hidden>
+ <div class="band deep">
+  <div class="wrap">
+   <h2>La coupe, entièrement réglable</h2>
+   <p class="mut">La barre la plus longue est le maillon faible.</p>
+   <div class="kpis">
+    <div class="kpi"><b id="g-tmax">37,8 °C</b><span>T max, cellule aval</span></div>
+    <div class="kpi"><b id="g-rext">0,12 K/W</b><span>base → glycol</span></div>
+    <div class="kpi"><b id="g-bi">Bi = 1,2</b><span><button class="g" data-g="Bi">Biot</button> de la cellule</span></div>
+   </div>
+   <div class="defi" id="defi-coupe"></div>
+  </div>
+ </div>
+ <div class="band">
+  <div class="wrap grid2">
+   <div class="ctl" id="ctl-coupe"></div>
+   <div class="stack3">
+    <h3>Où se perd la température</h3>
+    <div id="layerbars"></div>
+    <h3 style="margin-top:12px">La chaleur en 2D autour d'un canal</h3>
+    <canvas id="fd" height="300" aria-label="Carte des températures dans la coupe de la plaque froide"></canvas>
+    <div id="fd-out" class="small"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ COURT-CIRCUIT ============ -->
+<section class="view" id="v-court-circuit" hidden>
+ <div class="band deep">
+  <div class="wrap">
+   <h2>Provoquez un court-circuit</h2>
+   <div class="seg" id="sc-type" role="group" aria-label="Type de court-circuit">
+    <button data-t="int" aria-pressed="true">Interne</button><button data-t="ext" aria-pressed="false">Externe</button>
+   </div>
+   <p id="sc-expl" class="mut" style="margin-top:10px"></p>
+   <div class="stagewrap"><canvas id="sccv" aria-label="Animation : cinq cellules sur la plaque froide, la cellule du milieu subit le court-circuit"></canvas><div id="sc-toast" class="toast off" aria-live="polite"></div></div>
+   <div class="player"><button id="sc-go" class="pri">Provoquer le court-circuit</button><input type="range" id="sc-scrub" min="0" max="1000" value="0" aria-label="Avancer dans le temps"><output id="sc-clock">0 s</output></div>
+  </div>
+ </div>
+ <div class="band">
+  <div class="wrap grid2">
+   <div class="ctl"><div class="defi" id="defi-sc"></div><div class="ctl" id="ctl-sc"></div></div>
+   <div class="stack3">
+    <div id="sc-verdict" class="verdict"></div>
+    <div class="small" style="display:flex;flex-wrap:wrap;gap:4px 16px"><span><i style="display:inline-block;width:14px;height:4px;vertical-align:middle;background:var(--hot)"></i> cellule en défaut</span><span><i style="display:inline-block;width:14px;height:4px;vertical-align:middle;background:var(--warn)"></i> voisine</span><span><i style="display:inline-block;width:14px;height:4px;vertical-align:middle;background:var(--blue)"></i> glycol</span></div>
+    <svg class="chart" id="ch-sc" aria-label="Température de la cellule en défaut, de sa voisine et du glycol en fonction du temps"></svg>
+    <h3>La réaction en chaîne</h3>
+    <ol class="steps" id="sc-steps"></ol>
+    <h3>Où part l'énergie en 30 minutes</h3>
+    <div id="sc-energy"></div>
+   </div>
+  </div>
+ </div>
+ <div class="band pan">
+  <div class="wrap grid2">
+   <div>
+    <h2>Gros chiller ou barrière ?</h2>
+    <div class="fxs"><div class="fx"><span>Chaleur que la plaque peut sortir d'une cellule</span>q = (T<sub>cell</sub> − T<sub>glycol</sub>) / R<sub>tot</sub> ≈ (300 − 20) / 0,48 ≈ 580 W</div></div>
+    <p class="small">Le chiller n'agit qu'en aval de cette résistance. Testez :</p>
+    <button class="pri" id="sc-cmp">Comparer chillers et barrières</button>
+    <div id="sc-cmp-out" style="margin-top:16px"></div>
+   </div>
+   <div>
+    <h3>Choisir le chiller</h3>
+    <ol class="steps" id="sc-rules"></ol>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section class="view" id="v-quiz" hidden>
+ <div class="band deep"><div class="wrap"><h2>Six questions</h2><p class="mut">Touchez une réponse.</p><p id="qz-score" class="kpi"><b>0 / 6</b></p></div></div>
+ <div class="band"><div class="wrap" id="qz"></div></div>
+</section>
+
+<footer class="band deep">
+ <div class="wrap grid2">
+  <div>
+   <h3>Projet de transferts thermiques</h3>
+   <p class="mut">INSA Strasbourg, GM4. Groupe KLEM, DIOP, SATO. Encadrant H. Chibane. Calculs faits dans votre navigateur, avec les mêmes formules que le simulateur Python du rapport (cas de référence : T max = 37,8 °C).</p>
+  </div>
+  <div class="small mut">
+   <p><b>Hypothèses.</b> Cellule prismatique NMC 94 Ah, 2,1 kg, R<sub>int</sub> 1 mΩ à 25 °C ; module 4S2P, 8 canaux de 15 × 3 mm ; eau-glycol 50/50 à 20 °C ; pack de 18 modules.</p>
+   <p><b>Sources.</b> Shah et London (1978) ; Hausen (1943) ; Sieder et Tate (1936) ; Gnielinski (1976, 2013) ; Petukhov (1970) ; Haaland (1983) ; cinétiques d'emballement de Hatchard (2001) et Kim (2007), valeurs d'ordre de grandeur.</p>
+   <p><b>Limites.</b> Une température par cellule, ni gaz ni flammes, propriétés du fluide constantes. Les tendances sont fiables, les secondes près ne le sont pas.</p>
+  </div>
+ </div>
+</footer>
+
+<div id="gl" role="dialog" aria-live="polite" hidden><button aria-label="Fermer">✕</button><b></b><span></span></div>
+
+<script id="engine">
+/* ===== Moteur de calcul (mêmes formules que thermal_model.py) ===== */
+const CELL={L:0.173,e:0.045,H:0.125,m:2.1,cp:900,Q:94,U:3.68,R25:1e-3,B:2250,lp:25};
+CELL.A=CELL.L*CELL.e;CELL.V=CELL.L*CELL.e*CELL.H;
+const FLUIDS={g50:{n:'Eau-glycol 50/50 (rapport)',rho:1070,cp:3300,lam:0.37,mu:3.4e-3},g30:{n:'Eau-glycol 70/30',rho:1040,cp:3700,lam:0.45,mu:2.0e-3},eau:{n:'Eau pure (gèle à 0 °C)',rho:997,cp:4180,lam:0.60,mu:0.89e-3},oil:{n:'Huile diélectrique',rho:850,cp:2000,lam:0.13,mu:8e-3}};
+const TIMS={gap3:{n:'Gap-filler silicone, λ = 3 (rapport)',lam:3},pad:{n:'Pad silicone standard, λ = 1,5',lam:1.5},colle:{n:'Colle époxy chargée, λ = 1',lam:1},pate:{n:'Pâte thermique, λ = 5',lam:5},air:{n:"Lame d'air (contact raté), λ = 0,026",lam:0.026}};
+const PLATES={al6061:{n:'Aluminium 6061, λ = 167 (rapport)',lam:167},al3003:{n:'Aluminium 3003 brasé, λ = 193',lam:193},cu:{n:'Cuivre, λ = 390',lam:390},inox:{n:'Acier inox 316L, λ = 16',lam:16},pa:{n:'Polymère chargé (PA66), λ = 1',lam:1}};
+const DEF={C:2,q:2,Tin:20,fl:'g50',tim:'gap3',etim:1,pl:'al6061',epl:2,nc:2,w:15,h:3,Ks:3,rug:1.5,corr:'rapport'};
+const CORR=[
+ {id:'rapport',n:'Modèle du rapport',d:'Shah & London établi + correction d’entrée de Hausen en laminaire, Gnielinski en turbulent',c:'#0a5a83'},
+ {id:'sl4',n:'Shah & London, 4 parois',d:'Laminaire établi, flux imposé sur les 4 parois',c:'#2a9d8f'},
+ {id:'sl1',n:'Shah & London, 1 paroi',d:'Laminaire établi, seule la paroi du haut est chauffée (cas réel)',c:'#8a5cf6'},
+ {id:'sl1e',n:'1 paroi + entrée',d:'Version prudente : 1 paroi chauffée et correction d’entrée',c:'#d6336c'},
+ {id:'st',n:'Sieder-Tate laminaire',d:'Laminaire en développement thermique, valable si Gz > 8',c:'#e9a400'},
+ {id:'gn',n:'Gnielinski',d:'Turbulent et transition (interpolation 2300 à 4000), Re > 2300',c:'#e8401c'},
+ {id:'db',n:'Dittus-Boelter',d:'Turbulent pleinement développé, Re > 10 000',c:'#6b7a86'},
+ {id:'pe',n:'Petukhov',d:'Turbulent, Re > 10 000, plus précis que Dittus-Boelter',c:'#1f7a4d'}];
+const Rint=T=>CELL.R25*Math.exp(CELL.B*(1/(Math.min(Math.max(T,-20),80)+273.15)-1/298.15));
+const Qgen=(C,T)=>Rint(T)*(C*CELL.Q)**2;
+const SL1T=[[0,5.385],[0.1,4.410],[0.2,3.914],[0.3,3.538],[0.4,3.279],[0.5,3.104],[0.7,2.866],[1,2.712]];
+function interp(t,x){for(let i=1;i<t.length;i++)if(x<=t[i][0]){const [x0,y0]=t[i-1],[x1,y1]=t[i];return y0+(y1-y0)*(x-x0)/(x1-x0)}return t[t.length-1][1]}
+function nuAll(Re,Pr,a,Dh,L){
+ const Gz=Dh/L*Re*Pr;
+ const sl4=8.235*(1-2.0421*a+3.0853*a**2-2.4765*a**3+1.0578*a**4-0.1861*a**5);
+ const sl1=interp(SL1T,a);
+ const dH=0.0668*Gz/(1+0.04*Gz**(2/3));
+ const fP=R=>(0.790*Math.log(R)-1.64)**-2;
+ const gnT=R=>{const f=fP(R);return Math.max((f/8)*(R-1000)*Pr/(1+12.7*Math.sqrt(f/8)*(Pr**(2/3)-1)),0.5)};
+ let gn;
+ if(Re<=2300)gn=gnT(Re);
+ else if(Re<4000){const g=(Re-2300)/1700,Gz2=Dh/L*2300*Pr;gn=(1-g)*(sl4+0.0668*Gz2/(1+0.04*Gz2**(2/3)))+g*gnT(4000)}
+ else gn=gnT(Re);
+ const pe=(()=>{const f=fP(Re);return (f/8)*Re*Pr/(1.07+12.7*Math.sqrt(f/8)*(Pr**(2/3)-1))})();
+ const nu={rapport:Re<2300?sl4+dH:gnT(Re),sl4,sl1,sl1e:sl1+dH,st:1.86*Gz**(1/3),gn,db:0.023*Re**0.8*Pr**0.4,pe:Math.max(pe,0.5)};
+ const ok={rapport:true,sl4:Re<2300,sl1:Re<2300,sl1e:Re<2300,st:Re<2300&&Gz>8,gn:Re>2300,db:Re>1e4,pe:Re>1e4};
+ return {nu,ok,Gz};
+}
+function fric(Re,a,Dh,L,rug){
+ const fRe=96*(1-1.3553*a+1.9467*a**2-1.7012*a**3+0.9564*a**4-0.2537*a**5);
+ const xp=L/(Dh*Re),Kinf=1.25,Cc=2.12e-4;
+ const fapp=(3.44/Math.sqrt(xp)+(fRe/4+Kinf/(4*xp)-3.44/Math.sqrt(xp))/(1+Cc/xp**2))*4/Re;
+ const fl=Math.max(fapp,fRe/Re);
+ const ft=R=>(-1.8*Math.log10((rug/Dh/3.7)**1.11+6.9/R))**-2;
+ let f;if(Re<2300)f=fl;else if(Re<4000){const g=(Re-2300)/1700;f=(1-g)*fRe/2300*(2300/Re)+g*ft(Re)}else f=ft(Re);
+ return {f,fRe,flam:fRe/Re,fapp:fl,Lh:0.05*Re*Dh};
+}
+function canal(S,L){
+ const F=FLUIDS[S.fl],w=S.w/1000,h=S.h/1000,nch=S.nc*4;
+ const a=Math.min(w,h)/Math.max(w,h),A=w*h,Dh=4*A/(2*(w+h));
+ const v=S.q/60000/(nch*A),Re=F.rho*v*Dh/F.mu,Pr=F.mu*F.cp/F.lam;
+ const N=nuAll(Re,Pr,a,Dh,L),fr=fric(Re,a,Dh,L,S.rug*1e-6);
+ const dpReg=fr.f*L/Dh*F.rho*v**2/2,dpSing=S.Ks*F.rho*v**2/2;
+ return {a,A,Dh,v,Re,Pr,Gz:N.Gz,nu:N.nu,ok:N.ok,f:fr.f,fr,dp:dpReg+dpSing,dpReg,dpSing,F,L,nch};
+}
+function regime(S,corr){
+ corr=corr||S.corr;
+ const L=2*CELL.L,c=canal(S,L),F=c.F;
+ const Nu=c.nu[corr],h=Nu*F.lam/c.Dh;
+ const Aconv=S.nc*CELL.L*(S.w/1000+2*S.h/1000);
+ const R={cell_moy:CELL.H/(3*CELL.lp*CELL.A),cell_max:CELL.H/(2*CELL.lp*CELL.A),tim:S.etim/1000/(TIMS[S.tim].lam*CELL.A),plaque:S.epl/1000/(PLATES[S.pl].lam*CELL.A),conv:1/(h*Aconv)};
+ R.ext=R.tim+R.plaque+R.conv;R.tot_moy=R.cell_moy+R.ext;
+ const mcol=S.q/60000*F.rho/4;let Tf=S.Tin;const cells=[];
+ for(let r=0;r<2;r++){let Tm=Tf+10,Q,Tfo,Tfm,Tb;
+  for(let i=0;i<40;i++){Q=Qgen(S.C,Tm);Tfo=Tf+Q/(mcol*F.cp);Tfm=(Tf+Tfo)/2;Tb=Tfm+Q*R.ext;Tm=Tb+Q*R.cell_moy}
+  cells.push({Q,Tfi:Tf,Tfo,Tfm,Tb,Tm,Tmax:Tb+Q*R.cell_max});Tf=Tfo}
+ const Qmod=4*(cells[0].Q+cells[1].Q),Pp=c.dp*S.q/60000/0.4;
+ return {c,h,Nu,R,Aconv,cells,Qmod,Tmax:Math.max(cells[0].Tmax,cells[1].Tmax),Pp,Tout:Tf};
+}
+/* Champ 2D dans une demi-maille de plaque (symétrie au centre du canal et au milieu de la cloison) */
+function fd2D(S,Q,Tf,h){
+ const pitch=CELL.e/S.nc,W=pitch/2,wc=S.w/2000,eb=1.5e-3;
+ const lay=[{e:S.etim/1000,lam:TIMS[S.tim].lam,n:5,k:'tim'},{e:S.epl/1000,lam:PLATES[S.pl].lam,n:7,k:'pl'},{e:S.h/1000,lam:PLATES[S.pl].lam,n:10,k:'ch'},{e:eb,lam:PLATES[S.pl].lam,n:4,k:'pl'}];
+ const nx=48,dx=W/nx,ys=[];lay.forEach(l=>{for(let i=0;i<l.n;i++)ys.push({dy:l.e/l.n,lam:l.lam,k:l.k})});
+ const ny=ys.length,N=nx*ny,T=new Float64Array(N).fill(Tf+Q*0.1),fl=new Uint8Array(N),lam=new Float64Array(N),dyA=new Float64Array(N);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i,xc=(i+0.5)*dx;fl[k]=ys[j].k==='ch'&&xc<wc?1:0;lam[k]=ys[j].lam;dyA[k]=ys[j].dy}
+ const q=Q/CELL.A;
+ const nb=[],sum=new Float64Array(N),rhs=new Float64Array(N);
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*nx+i;if(fl[k])continue;const L=[];
+  const add=(kk,horiz)=>{
+   const d1=horiz?dx:dyA[k],d2=horiz?dx:dyA[kk],face=horiz?dyA[k]:dx;
+   if(fl[kk]){const g=face/(d1/(2*lam[k])+1/h);sum[k]+=g;rhs[k]+=g*Tf}
+   else{const g=face/(d1/(2*lam[k])+d2/(2*lam[kk]));L.push([kk,g]);sum[k]+=g}};
+  if(i>0)add(k-1,1);if(i<nx-1)add(k+1,1);if(j>0)add(k-nx,0);if(j<ny-1)add(k+nx,0);
+  if(j===0)rhs[k]+=q*dx;nb[k]=L}
+ const om=1.85;
+ for(let it=0;it<6000;it++){let mx=0;
+  for(let k=0;k<N;k++){if(fl[k])continue;let s=rhs[k];for(const [kk,g] of nb[k])s+=g*T[kk];const tn=s/sum[k],d=tn-T[k];T[k]+=om*d;if(Math.abs(d)>mx)mx=Math.abs(d)}
+  if(mx<2e-5)break}
+ let tmax=-1e9,tmean=0;for(let i=0;i<nx;i++){tmax=Math.max(tmax,T[i]);tmean+=T[i]/nx}
+ for(let k=0;k<N;k++)if(fl[k])T[k]=Tf;
+ return {T,nx,ny,dx,ys,W,fl,tmax,tmean,Tf,pitch};
+}
+/* Court-circuit : cellule en défaut + 2 voisines + cellules normales + boucle de glycol + chiller */
+const CHEM={sei:{A:1.667e15,Ea:1.3508e5,H:257,W:6.104e5,c0:0.15},ne:{A:9.2e12,Ea:1.3508e5,H:1714,W:6.104e5,c0:0.75},pe:{A:6.667e13,Ea:1.396e5,H:314,W:1.221e6,c0:0.04},el:{A:5.14e25,Ea:2.74e5,H:155,W:4.07e5,c0:1}};
+const INTER={rap:{n:'Intercalaire du rapport, 4 mm, λ = 0,2',e:4,lam:0.2},pad:{n:'Pad silicone 1 mm, λ = 1',e:1,lam:1},mica:{n:'Mica 1 mm, λ = 0,5',e:1,lam:0.5},aero:{n:'Aérogel 3 mm, λ = 0,02',e:3,lam:0.02}};
+const SCEN={park:{n:'Véhicule garé',C:0},drive:{n:'Roulage (≈ C/2)',C:0.5},fast:{n:'Charge rapide 2C',C:2}};
+function chemStep(c,T,dt){const RT=8.314*(T+273.15);let Q=0;
+ for(const k of ['sei','ne','el']){const p=CHEM[k],kk=p.A*Math.exp(-p.Ea/RT),c0=c[k],c1=c0*Math.exp(-kk*dt);c[k]=c1;Q+=p.H*p.W*CELL.V*(c0-c1)/dt}
+ const p=CHEM.pe,kk=p.A*Math.exp(-p.Ea/RT),a0=c.pe;let a1=a0+kk*a0*(1-a0)*dt;if(a1>1)a1=1;c.pe=a1;Q+=p.H*p.W*CELL.V*(a1-a0)/dt;
+ return Q}
+function sim(o,S){
+ const reg=regime(Object.assign({},S,{C:SCEN[o.scen].C||0.0001}),S.corr);
+ const Rt=reg.R.tot_moy,F=FLUIDS[S.fl],Ccell=CELL.m*CELL.cp,It=INTER[o.inter],G=It.lam*CELL.L*CELL.H/(It.e/1000);
+ const Cloop=o.V/1000*F.rho*F.cp,Ntot=144,Kp=3000;
+ let C=SCEN[o.scen].C,Tset=o.Tset,flow=1;
+ const Qb0=Qgen(C,o.Tset+10)*Ntot;
+ const T0=o.Tset+Qgen(C,o.Tset+10)*Rt;
+ const cell=()=>({T:T0,c:{sei:CHEM.sei.c0,ne:CHEM.ne.c0,pe:CHEM.pe.c0,el:1},soc:o.soc,Risc:null,run:null,loc:null,Tl:T0});
+ const f=cell(),n=cell(),b=cell();let Tg=o.Tset;
+ const tcut={pyro:0.005,fus:2,none:1e9}[o.prot];
+ let type=o.type;if(type==='int')f.Risc=o.Risc;
+ const ev={};const out={t:[],Tf:[],Tn:[],Tg:[],Tb:[],pr:[]};
+ const remE=c=>['sei','ne','el'].reduce((a,k)=>a+CHEM[k].H*CHEM[k].W*CELL.V*c[k],0)+CHEM.pe.H*CHEM.pe.W*CELL.V*(1-c.pe);const E0=remE(f.c);
+ let t=0,tend=o.tend||1800,lastRec=-1,E={elec:0,chem:0,chiller:0,toGly:0,toN:0},maxTn=n.T,maxTg=Tg,maxTf=f.T,sat=false,detect=null,pkLoc=0;
+ const mcol=()=>S.q/60000*F.rho/4*flow;
+ const U=s=>3.0+1.2*Math.max(s,0);
+ while(t<tend){
+  // puissances
+  const Rcool=Rt+1/(2*mcol()*F.cp);
+  let Qf=Qgen(C,f.T),Qn=Qgen(C,n.T),Qbb=Qgen(C,b.T),Pel=0;
+  // défaut
+  if(type==='ext'&&t<tcut&&f.soc>0){const I=U(f.soc)/(Rint(f.T)+o.Rcc);Pel=I*I*Rint(f.T);f.soc-=I/(CELL.Q*3600)*1}
+  // chimie (évaluée avec dt provisoire plus bas)
+  // pas de temps adaptatif
+  let dt=1;
+  const est=(Q,T)=>Math.abs(Q)/Ccell;
+  let Pi=0,Qloc=0;
+  if(f.Risc!==null&&f.soc>0){const I=U(f.soc)/(Rint(f.T)+f.Risc);Pi=U(f.soc)*I;Qloc=I*I*f.Risc}
+  let PiN=0;if(n.Risc!==null&&n.soc>0){const I=U(n.soc)/(Rint(n.T)+n.Risc);PiN=U(n.soc)*I}
+  if(type==='ext'&&t<tcut&&f.soc>0){const I=U(f.soc)/(Rint(f.T)+o.Rcc);Pel=I*I*Rint(f.T)}
+  const RT=T=>8.314*(T+273.15);
+  const rateGuess=(c,T)=>{let s=0;for(const k of ['sei','ne','el']){const p=CHEM[k];s+=p.H*p.W*CELL.V*c[k]*p.A*Math.exp(-p.Ea/RT(T))}const p=CHEM.pe;s+=p.H*p.W*CELL.V*c.pe*(1-c.pe)*p.A*Math.exp(-p.Ea/RT(T));return s};
+  const Tl=f.loc?f.Tl:f.T;
+  const pf=Qf+Pel+Pi+Math.min(rateGuess(f.c,f.T)+(f.loc?0.1*rateGuess(f.loc,Tl):0),1e7),pn=Qn+PiN+Math.min(rateGuess(n.c,n.T),1e7);
+  dt=Math.min(1,0.5/Math.max(est(pf,0),est(pn,0),1e-9));
+  if(t<tcut)dt=Math.min(dt,Math.max(tcut-t,1e-4));
+  dt=Math.max(dt,2e-4);
+  if(type==='ext'&&t<tcut&&f.soc>0){const I=U(f.soc)/(Rint(f.T)+o.Rcc);f.soc-=I*dt/(CELL.Q*3600)}
+  if(Pi>0){const I=U(f.soc)/(Rint(f.T)+f.Risc);f.soc-=I*dt/(CELL.Q*3600)}
+  if(PiN>0){const I=U(n.soc)/(Rint(n.T)+n.Risc);n.soc-=I*dt/(CELL.Q*3600)}
+  const Qbulk=0.9*chemStep(f.c,f.T,dt);let Qcf=f.loc?Qbulk+0.1*chemStep(f.loc,f.Tl,dt):Qbulk/0.9;
+  const Qcn=chemStep(n.c,n.T,dt),Qcb=chemStep(b.c,b.T,dt);
+  const qf=(f.T-Tg)/Rcool,qn=(n.T-Tg)/Rcool,qb=(b.T-Tg)/Rcool;
+  const gfn=G*(f.T-n.T),gnb=G*(n.T-b.T);
+  const dTf=(Qf+Pel+Pi+Qcf-qf-2*gfn)/Ccell*dt;
+  const dTn=(Qn+PiN+Qcn-qn+gfn-gnb)/Ccell*dt;
+  const dTb=(Qbb+Qcb-qb)/Ccell*dt;
+  const Qin=qf+2*qn+(Ntot-3)*qb;
+  const Pch=Math.min(Math.max(Qb0*(C>0?1:0)+Kp*(Tg-Tset),0),o.Pch*1000);
+  if(Pch>=o.Pch*1000-1&&Qin>Pch)sat=true;
+  const dTg=(Qin-Pch)/Cloop*dt;
+  E.elec+=(Pel+Pi+PiN)*dt;E.chem+=(Qcf+Qcn)*dt;E.chiller+=Pch*dt;E.toGly+=(qf+2*qn)*dt;E.toN+=2*gfn*dt;
+  const rf=dTf/dt,rn=dTn/dt;
+  f.T+=dTf;n.T+=dTn;b.T+=dTb;Tg+=dTg;t+=dt;
+  // événements
+  if(type==='ext'&&ev.cut===undefined&&t>=tcut)ev.cut=t;
+  if(f.Risc!==null){const Tloc=f.T+Qloc/(4*Math.PI*8.5*1e-3);pkLoc=Math.max(pkLoc,Tloc);
+   if(Tloc>130){if(ev.sep===undefined)ev.sep=t;f.Risc=0.005+(f.Risc-0.005)*Math.exp(-dt/3.0)}
+   if(Tloc>200&&!f.loc){f.loc={sei:CHEM.sei.c0,ne:CHEM.ne.c0,pe:CHEM.pe.c0,el:1};ev.loc=t}
+   if(f.loc)f.Tl=Math.max(f.T,Math.min(Tloc,250))}
+  else if(f.loc)f.Tl=f.T;
+  if(f.T>90&&ev.sei===undefined)ev.sei=t;
+  if(f.T>135&&ev.melt===undefined){ev.melt=t;if(type==='ext'){ev.toint=t;type='int2'}f.Risc=f.Risc===null?0.005:Math.min(f.Risc,0.005)}
+  if(f.T>200&&ev.o2===undefined)ev.o2=t;
+  if(Qbulk/0.9/Ccell>1&&f.run===null){f.run=t;ev.run=t}
+  if(n.T>135&&n.Risc===null){n.Risc=0.005;ev.nmelt=t}
+  if(Qcn/Ccell>1&&n.run===null){n.run=t;ev.nrun=t}
+  if(detect===null&&(f.T>60||rf>0.5)){detect=t;ev.det=t;C=0;if(o.sec){Tset=5;flow=2}}
+  maxTn=Math.max(maxTn,n.T);maxTg=Math.max(maxTg,Tg);maxTf=Math.max(maxTf,f.T);
+  if(t-lastRec>=Math.min(2,Math.max(0.05,t/200))){out.t.push(t);out.Tf.push(f.T);out.Tn.push(n.T);out.Tg.push(Tg);out.Tb.push(b.T);out.pr.push(1-remE(f.c)/E0);lastRec=t}
+ }
+ out.t.push(t);out.Tf.push(f.T);out.Tn.push(n.T);out.Tg.push(Tg);out.Tb.push(b.T);out.pr.push(1-remE(f.c)/E0);
+ return {E0,loc:!!f.loc,out,ev,maxTn,maxTg,maxTf,sat,E,Rt,G,pkLoc,T0,detect,frun:f.run,nrun:n.run,socEnd:f.soc};
+}
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const fr=(x,d=1)=>Number.isFinite(x)?x.toLocaleString('fr-FR',{maximumFractionDigits:d,minimumFractionDigits:d}):'–';
+const sig=(x,n=3)=>{if(!Number.isFinite(x))return '–';const d=Math.max(0,n-1-Math.floor(Math.log10(Math.abs(x)||1)));return fr(x,Math.min(d,4))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S=Object.assign({},DEF);
+try{const s=JSON.parse(localStorage.getItem('pf-state')||'null');if(s)for(const k in DEF)if(k in s&&typeof s[k]===typeof DEF[k])S[k]=s[k]}catch(e){}
+const save=()=>{try{localStorage.setItem('pf-state',JSON.stringify(S))}catch(e){}};
+
+/* ---------- glossaire ---------- */
+const GL={Re:['Nombre de Reynolds','Re = ρ·v·Dh/μ compare l’inertie du fluide à sa viscosité. Sous 2300 l’écoulement est laminaire (filets parallèles), au-dessus de 4000 il est turbulent (tourbillons qui mélangent et échangent mieux).'],
+Gz:['Nombre de Graetz','Gz = Re·Pr·Dh/L. Grand Gz : le profil de température n’a pas le temps de s’établir dans le canal, la couche limite reste mince et l’échange est meilleur qu’en régime établi.'],
+Bi:['Nombre de Biot','Bi = résistance interne / résistance externe. Si Bi < 0,1 la cellule est presque isotherme. Ici Bi > 0,1 : le haut de la cellule est nettement plus chaud que le bas, d’où un point chaud.'],
+Nu:['Nombre de Nusselt','Nu = h·Dh/λ : le coefficient d’échange h rendu sans dimension. Les corrélations donnent Nu, on en déduit h.'],
+Pr:['Nombre de Prandtl','Pr = μ·cp/λ compare la diffusion de quantité de mouvement à celle de la chaleur. Le glycol, visqueux, a Pr ≈ 30.']};
+const gl=$('#gl');
+const sheet=(t,h)=>{gl.querySelector('b').textContent=t;gl.querySelector('span').innerHTML=h;gl.hidden=false};
+document.addEventListener('click',e=>{const b=e.target.closest('.g');if(b){const g=GL[b.dataset.g];sheet(g[0],esc(g[1]));e.stopPropagation()}else if(!e.target.closest('#gl')&&!e.target.closest('#scene'))gl.hidden=true});
+gl.querySelector('button').onclick=()=>gl.hidden=true;
+
+/* ---------- graphique SVG ---------- */
+function niceTicks(a,b,n=5){const sp=(b-a)/n,m=10**Math.floor(Math.log10(sp)),st=[1,2,2.5,5,10].map(k=>k*m).find(k=>k>=sp);const t=[];for(let v=Math.ceil(a/st)*st;v<=b+1e-9;v+=st)t.push(+v.toPrecision(10));return t}
+function plot(svg,o){
+ const W=svg.clientWidth||340,H=o.h||250,m={l:50,r:14,t:10,b:38};
+ const X=o.xlog?Math.log10:x=>x,Y=o.ylog?Math.log10:y=>y;
+ let [x0,x1]=o.xr,[y0,y1]=o.yr;
+ const sx=x=>m.l+(X(x)-X(x0))/(X(x1)-X(x0))*(W-m.l-m.r),sy=y=>H-m.b-(Y(Math.min(Math.max(y,y0),y1))-Y(y0))/(Y(y1)-Y(y0))*(H-m.t-m.b);
+ let s='';
+ const xt=o.xlog?Array.from({length:Math.round(Math.log10(x1/x0))+1},(_,i)=>x0*10**i):niceTicks(x0,x1,W<420?4:6);
+ const yt=o.ylog?Array.from({length:Math.round(Math.log10(y1/y0))+1},(_,i)=>y0*10**i):niceTicks(y0,y1,5);
+ for(const b of o.bands||[])s+=`<rect x="${sx(b.x0)}" y="${m.t}" width="${sx(b.x1)-sx(b.x0)}" height="${H-m.t-m.b}" fill="${b.fill}" opacity=".12"/><text x="${(sx(b.x0)+sx(b.x1))/2}" y="${m.t+14}" text-anchor="middle">${b.label}</text>`;
+ for(const v of xt)s+=`<line class="gr" x1="${sx(v)}" x2="${sx(v)}" y1="${m.t}" y2="${H-m.b}"/><text x="${sx(v)}" y="${H-m.b+16}" text-anchor="middle">${o.xf?o.xf(v):fr(v,0)}</text>`;
+ for(const v of yt)s+=`<line class="gr" x1="${m.l}" x2="${W-m.r}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${m.l-6}" y="${sy(v)+4}" text-anchor="end">${o.yf?o.yf(v):sig(v,2)}</text>`;
+ s+=`<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}"/><line class="ax" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}"/>`;
+ s+=`<text x="${W-m.r}" y="${H-4}" text-anchor="end">${o.xl}</text><text x="${m.l+4}" y="${m.t+(o.bands?30:12)}">${o.yl}</text>`;
+ for(const se of o.series){let d='',pen=false;for(let i=0;i<se.x.length;i++){const x=se.x[i],y=se.y[i];if(!Number.isFinite(y)||x<x0||x>x1||(o.ylog&&y<=0)){pen=false;continue}d+=(pen?'L':'M')+sx(x).toFixed(1)+' '+sy(y).toFixed(1);pen=true}
+  s+=`<path d="${d}" fill="none" stroke="${se.c}" stroke-width="${se.w||2.2}" ${se.dash?'stroke-dasharray="5 5"':''} stroke-linejoin="round"/>`;
+  if(se.label){const i=se.lab0?0:se.x.length-1;s+=`<text x="${sx(se.x[i])-4}" y="${sy(se.y[i])-6}" text-anchor="end" style="fill:${se.c};font-weight:600">${se.label}</text>`}}
+ for(const k of o.marks||[])s+=`<circle cx="${sx(k.x)}" cy="${sy(k.y)}" r="${k.r||6}" fill="${k.fill||'var(--bg)'}" stroke="${k.c}" stroke-width="3"/>${k.label?`<text x="${sx(k.x)+9}" y="${sy(k.y)+4}" style="fill:${k.c};font-weight:600">${k.label}</text>`:''}`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.style.height=H+'px';svg.innerHTML=s;
+}
+
+/* ---------- contrôles ---------- */
+const CT={
+ q:{l:'Débit par module',u:'L/min',min:0.25,max:12,st:0.25,log:false},
+ C:{l:'Courant de charge',u:'C',min:0.5,max:4,st:0.5},
+ Tin:{l:'Glycol en entrée',u:'°C',min:5,max:35,st:1},
+ w:{l:'Largeur d’un canal',u:'mm',min:2,max:20,st:0.5},
+ h:{l:'Hauteur d’un canal',u:'mm',min:0.5,max:8,st:0.25},
+ nc:{l:'Canaux sous chaque cellule',u:'',min:1,max:6,st:1},
+ Ks:{l:'Pertes singulières (coudes, collecteurs)',u:'ΣK',min:0,max:15,st:0.5},
+ rug:{l:'Rugosité des parois',u:'µm',min:0,max:50,st:0.5},
+ etim:{l:'Épaisseur du matériau d’interface',u:'mm',min:0.1,max:4,st:0.1},
+ epl:{l:'Aluminium entre cellule et canal',u:'mm',min:0.5,max:6,st:0.25},
+ fl:{l:'Fluide caloporteur',sel:FLUIDS},tim:{l:'Matériau d’interface',sel:TIMS},pl:{l:'Matériau de la plaque',sel:PLATES}};
+function ctlHTML(keys,pre){return keys.map(k=>{const c=CT[k],id=pre+k;
+ if(c.sel)return `<div class="f"><label for="${id}">${c.l}</label><select id="${id}" data-k="${k}">${Object.entries(c.sel).map(([v,o])=>`<option value="${v}">${o.n}</option>`).join('')}</select></div>`;
+ return `<div class="f"><label for="${id}">${c.l}<output data-o="${k}"></output></label><input type="range" id="${id}" data-k="${k}" min="${c.min}" max="${c.max}" step="${c.st}"></div>`}).join('')}
+$('#ctl-home').innerHTML=ctlHTML(['C','q','Tin'],'ho-');
+$('#ctl-flow').innerHTML=ctlHTML(['q','fl'],'cf-');
+$('#ctl-canal').innerHTML=ctlHTML(['w','h','nc','Ks','rug'],'ca-')+'<p class="small mut" id="ca-geo"></p><button id="reset1">Revenir au cas du rapport</button>';
+$('#ctl-coupe').innerHTML='<div class="seg" id="presets"></div>'+ctlHTML(['tim','etim','pl','epl','nc','w','h','fl','q','C','Tin'],'co-')+'<button id="reset2">Revenir au cas du rapport</button>';
+const PRE=[['Rapport',{}],['Contact raté',{tim:'air',etim:0.2}],['Plaque cuivre',{pl:'cu'}],['Plaque plastique',{pl:'pa',epl:2}],['1 seul canal large',{nc:1,w:20,h:3}],['Micro-canaux',{nc:6,w:4,h:1}]];
+$('#presets').innerHTML=PRE.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('');
+$('#presets').onclick=e=>{const b=e.target.closest('button');if(!b)return;S=Object.assign({},DEF,PRE[+b.dataset.p][1],{corr:S.corr});sync();render()};
+function fmtK(k,v){return k==='nc'?String(v):fr(v,CT[k].st<1?(CT[k].st<0.5||k==='h'?2:1):0).replace(/,00$/,'')}
+function sync(){
+ const pitch=CELL.e*1000/S.nc;CT.w.max=Math.max(2,Math.floor((pitch-1)*2)/2);if(S.w>CT.w.max)S.w=CT.w.max;
+ for(const el of $$('[data-k]')){const k=el.dataset.k;if(CT[k].sel){el.value=S[k]}else{el.max=CT[k].max;el.value=S[k]}}
+ for(const o of $$('[data-o]')){const k=o.dataset.o;o.textContent=fmtK(k,S[k])+(CT[k].u?' '+CT[k].u:'')}
+}
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;S[k]=CT[k].sel?e.target.value:+e.target.value;sync();schedule()});
+const reset=()=>{S=Object.assign({},DEF);sync();render()};
+$('#reset1').onclick=reset;$('#reset2').onclick=reset;
+let tmr=null;const schedule=()=>{clearTimeout(tmr);tmr=setTimeout(render,60)};
+
+/* ---------- accueil ---------- */
+function bars(el,items,unit){const tot=items.reduce((a,b)=>a+b.v,0);el.innerHTML=items.map(it=>`<div class="hbar"><span>${it.n}</span><span class="tr"><i style="width:${(100*it.v/tot).toFixed(1)}%;background:${it.c}"></i></span><b>${it.t}</b></div>`).join('')}
+function layerItems(r){const Q=r.cells[1].Q,R=r.R;return [
+ {n:'Cellule (cœur → base)',v:Q*R.cell_max,c:'var(--hot)',t:fr(Q*R.cell_max,1)+' K'},
+ {n:'Interface',v:Q*R.tim,c:'var(--tim)',t:fr(Q*R.tim,1)+' K'},
+ {n:'Aluminium',v:Q*R.plaque,c:'var(--al)',t:fr(Q*R.plaque,2)+' K'},
+ {n:'Convection',v:Q*R.conv,c:'var(--blue)',t:fr(Q*R.conv,1)+' K'}]}
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function cvSetup(cv,H){const W=cv.clientWidth||340,d=window.devicePixelRatio||1;if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d);cv.style.height=H+'px'}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);return {g,W,H}}
+function defi(el,title,ok,okTxt,hint){el.className='defi'+(ok?' won':'');el.innerHTML=`<b>${ok?'Défi réussi':'Défi'}</b><div>${title}</div><div class="small" style="margin-top:4px">${ok?okTxt:hint}</div>`}
+const tc=(T,lo,hi)=>heat((T-lo)/(hi-lo));
+/* ---------- accueil : scène animée ---------- */
+let HR=null;const HS={heat:[],flow:[],zones:[]};
+function renderHome(){HR=regime(S);const a=HR.cells[0],b=HR.cells[1];
+ $('#ho-ro').innerHTML=`<div class="kpi"><b class="${HR.Tmax>45?'hot':''}">${fr(HR.Tmax,1)} °C</b><span>point le plus chaud</span></div><div class="kpi"><b>${fr(HR.Qmod,0)} W</b><span>chaleur du module</span></div><div class="kpi"><b>${fr(b.Tfo,1)} °C</b><span>glycol en sortie</span></div>`;
+ defi($('#defi-home'),'Chargez en 20 minutes (3C) sans dépasser 45 °C.',S.C>=3&&HR.Tmax<45,`${fr(HR.Tmax,1)} °C à ${fr(S.C,1)}C, avec ${fr(S.q,2)} L/min et un glycol à ${S.Tin} °C. Le froid à l'entrée compte plus que le débit.`,'Indice : jouez sur le débit et la température du glycol.');
+ drawScene(0)}
+function drawScene(dt){
+ const cv=$('#scene');if(!cv||!HR)return;const W1=cv.clientWidth||340,H=Math.round(Math.min(360,Math.max(250,W1*0.75)));const {g,W}=cvSetup(cv,H);
+ const lo=10,hi=50,c0=HR.cells[0],c1=HR.cells[1],v=HR.c.v;
+ const pad=W*0.04,cw=(W-3*pad)/2,yT=H*0.14,yB=H*0.6,yTim=yB+5,yP=yTim,yC0=H*0.7,yC1=H*0.84,yPb=H*0.93;
+ g.clearRect(0,0,W,H);
+ // plaque
+ const al=g.createLinearGradient(0,yP,0,yPb);al.addColorStop(0,'#cfd8de');al.addColorStop(1,'#8796a0');g.fillStyle=al;g.fillRect(pad*0.5,yP,W-pad,yPb-yP);
+ // glycol
+ const gl2=g.createLinearGradient(pad,0,W-pad,0);gl2.addColorStop(0,'#1784c7');gl2.addColorStop(1,c1.Tfo-S.Tin>3?'#5a8fd0':'#2a9be0');g.fillStyle=gl2;g.fillRect(pad*0.5,yC0,W-pad,yC1-yC0);
+ // particules de glycol
+ const sp=25+70*Math.log10(1+v*40);
+ while(HS.flow.length<36)HS.flow.push({x:Math.random()*W,y:yC0+4+Math.random()*(yC1-yC0-8)});
+ g.save();g.beginPath();g.rect(pad*0.5,yC0,W-pad,yC1-yC0);g.clip();g.strokeStyle='rgba(255,255,255,.8)';g.lineWidth=2;
+ for(const p of HS.flow){const yn=(p.y-yC0)/(yC1-yC0)*2-1,u=1.5*(1-yn*yn);p.x+=sp*u*dt;if(p.x>W)p.x-=W;g.beginPath();g.moveTo(p.x,p.y);g.lineTo(p.x+6+6*u,p.y);g.stroke()}g.restore();
+ // TIM
+ g.fillStyle='#e05599';g.fillRect(pad,yB,W-2*pad,5);
+ // cellules
+ const cells=[[pad,c0,'amont'],[2*pad+cw,c1,'aval']];
+ cells.forEach(([x,c,nm])=>{const gr=g.createLinearGradient(0,yT,0,yB);gr.addColorStop(0,tc(c.Tmax,lo,hi));gr.addColorStop(1,tc(c.Tb,lo,hi));g.fillStyle=gr;
+  g.beginPath();g.roundRect(x,yT,cw,yB-yT,8);g.fill();
+  if(c.Tmax>45){g.strokeStyle='#ff2e2e';g.lineWidth=3;g.stroke()}
+  g.fillStyle='#d8dee3';g.fillRect(x+cw*0.15,yT-10,cw*0.18,10);g.fillStyle='#b87333';g.fillRect(x+cw*0.67,yT-10,cw*0.18,10);
+  g.fillStyle='#1a0a05';g.font='700 '+Math.round(Math.min(26,cw/5))+'px "Space Grotesk",sans-serif';g.textAlign='center';g.fillText(fr(c.Tmax,1)+' °C',x+cw/2,yT+(yB-yT)*0.42);
+  g.font='600 13px Inter,sans-serif';g.fillText('cellule '+nm,x+cw/2,yT+(yB-yT)*0.42+20);
+  // particules de chaleur
+  const rate=c.Q*0.25;if(!RM&&Math.random()<rate*dt)HS.heat.push({x:x+8+Math.random()*(cw-16),y:yT+10+Math.random()*(yB-yT)*0.5,v:30+c.Q*0.8});});
+ g.fillStyle='#ffb347';
+ HS.heat=HS.heat.filter(p=>{p.y+=p.v*dt;const a=Math.max(0,1-(p.y-yB)/(yC0-yB+10));g.globalAlpha=p.y<yB?0.9:a;g.beginPath();g.arc(p.x,p.y,3,0,7);g.fill();return p.y<yC0+6});
+ g.globalAlpha=1;
+ g.font='600 12px Inter,sans-serif';g.textAlign='left';g.fillStyle='#fff';
+ g.fillText(`glycol ${fr(S.Tin,1)} °C  →`,pad,yC1+(yPb-yC1)/2+4+((yPb-yC1)<16?14:0));g.textAlign='right';g.fillText(`→ ${fr(c1.Tfo,1)} °C`,W-pad,yC1+(yPb-yC1)/2+4+((yPb-yC1)<16?14:0));
+ g.textAlign='left';g.fillStyle='#ffd0e6';g.fillText('gap-filler',pad+4,yB+18);g.fillStyle='#e9f4f9';g.fillText('touchez une couche',pad,yT-16);
+ HS.zones=[[yT,yB,'cell'],[yB,yB+8,'tim'],[yP+8,yC0,'alu'],[yC0,yC1,'gly'],[yC1,yPb,'alu']];
+}
+$('#scene').addEventListener('click',e=>{if(!HR)return;const r=e.currentTarget.getBoundingClientRect(),y=e.clientY-r.top;let z=HS.zones.find(z=>y>=z[0]-4&&y<=z[1]+4);if(!z)return;
+ const R=HR.R,c=HR.cells[1],Q=c.Q,F=HR.c.F,A=CELL.A;
+ const T={cell:['Cellule : conduction avec source',`<div class="fx">ΔT = Q·H/(2·λ·S) = ${fr(Q,1)} × ${fr(CELL.H,3)} / (2 × ${CELL.lp} × ${fr(A,4)}) = <b>${fr(Q*R.cell_max,1)} K</b></div>La chaleur naît partout dans la cellule et sort par le bas : le haut est le point chaud.`],
+  tim:['Gap-filler : conduction',`<div class="fx">R = e/(λ·S) = ${fr(S.etim/1000,4)} / (${TIMS[S.tim].lam} × ${fr(A,4)}) = <b>${sig(R.tim,2)} K/W</b></div>Il bouche les vides d'air entre cellule et plaque.`],
+  alu:['Plaque : conduction',`<div class="fx">R = e/(λ·S) = ${fr(S.epl/1000,4)} / (${PLATES[S.pl].lam} × ${fr(A,4)}) = <b>${sig(R.plaque,2)} K/W</b></div>Presque rien : l'aluminium conduit 50 fois mieux que le gap-filler.`],
+  gly:['Glycol : convection et bilan',`<div class="fx">h = Nu·λ/D<sub>h</sub> = ${fr(HR.Nu,2)} × ${F.lam} / ${fr(HR.c.Dh,4)} = <b>${fr(HR.h,0)} W/m²K</b></div><div class="fx">ΔT<sub>glycol</sub> = Q/(ṁ·c<sub>p</sub>) = <b>${fr(c.Tfo-c.Tfi,2)} K</b> par rangée</div>Le glycol se réchauffe : la cellule aval est toujours plus chaude.`]}[z[2]];
+ sheet(T[0],T[1])});
+/* ---------- canal : écoulement animé ---------- */
+let CR=null;const FS={p:[],ink:[],inkT:0};
+$('#ink').onclick=()=>{FS.inkT=2.5};
+function drawFlow(dt){const cv=$('#flowcv');if(!cv||!CR)return;const {g,W,H}=cvSetup(cv,180);
+ const c=CR.c,Re=c.Re,tu=Math.min(Math.max((Re-2300)/1700,0),1),y0=26,y1=H-26,hh=y1-y0;
+ g.clearRect(0,0,W,H);g.fillStyle='#9aa9b3';g.fillRect(0,y0-10,W,10);g.fillRect(0,y1,W,10);
+ g.fillStyle='#0d5f92';g.fillRect(0,y0,W,hh);
+ const prof=yn=>(1-tu)*1.5*(1-yn*yn)+tu*(8/7)*Math.pow(Math.max(1-Math.abs(yn),0),1/7);
+ const sp=20+60*Math.log10(1+c.v*30);
+ while(FS.p.length<70)FS.p.push({x:Math.random()*W,y:y0+2+Math.random()*(hh-4)});
+ const step=p=>{const yn=(p.y-y0)/hh*2-1;p.x+=prof(yn)*sp*dt;p.y+=(tu*(Math.random()-0.5)*sp*2.2+(Math.random()-0.5)*4)*dt*(RM?0:1);if(p.y<y0+1)p.y=y0+1;if(p.y>y1-1)p.y=y1-1};
+ g.fillStyle='rgba(255,255,255,.55)';for(const p of FS.p){step(p);if(p.x>W)p.x-=W;g.fillRect(p.x,p.y,3,1.6)}
+ if(FS.inkT>0){FS.inkT-=dt;for(let i=0;i<Math.ceil(60*dt)+1;i++)FS.ink.push({x:42,y:y0+hh/2+(Math.random()-0.5)*2})}
+ g.fillStyle='#ff4fa0';FS.ink=FS.ink.filter(p=>{step(p);g.fillRect(p.x,p.y,3,3);return p.x<W});
+ // profil de vitesse
+ g.strokeStyle='#ffd166';g.lineWidth=2;g.beginPath();for(let i=0;i<=20;i++){const yn=i/10-1,x=10+prof(yn)*22;const y=y0+(yn+1)/2*hh;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ for(let i=1;i<6;i++){const yn=i/3-1,y=y0+(yn+1)/2*hh;g.beginPath();g.moveTo(10,y);g.lineTo(10+prof(yn)*22,y);g.stroke()}
+ g.fillStyle='#fff';g.font='700 15px "Space Grotesk",sans-serif';g.textAlign='left';g.fillText(`Re = ${fr(Re,0)} · ${Re<2300?'laminaire':Re<4000?'transition':'turbulent'}`,8,18);
+ g.textAlign='right';g.font='600 12px Inter,sans-serif';g.fillText(`v = ${fr(c.v,3)} m/s · canal de ${fr(S.h,2)} mm`,W-8,H-6)}
+/* ---------- court-circuit : lecture animée ---------- */
+const PB={R:null,p:0,play:false,last:0,shown:{},fl:[]};
+const tAt=p=>PB.R?PB.R.out.t[PB.R.out.t.length-1]*p**3:0;
+function valAt(arr,t){const T=PB.R.out.t;let lo=0,hi=T.length-1;if(t<=T[0])return arr[0];if(t>=T[hi])return arr[hi];while(hi-lo>1){const m=(lo+hi)>>1;if(T[m]<=t)lo=m;else hi=m}const u=(t-T[lo])/(T[hi]-T[lo]);return arr[lo]+(arr[hi]-arr[lo])*u}
+const EVN={cut:'Le fusible coupe le courant',sep:'Le séparateur fond autour du défaut',loc:'Un foyer se forme dans la cellule',det:'Le BMS détecte : charge coupée',sei:'90 °C : la SEI se décompose',melt:'135 °C : le séparateur fond partout',run:'Point de non-retour',o2:'200 °C : la cathode libère de l’oxygène',nmelt:'La voisine perd son séparateur',nrun:'La voisine s’emballe : propagation'};
+$('#sc-go').onclick=()=>{PB.p=0;PB.play=true;PB.shown={};PB.fl=[];$('#sc-go').textContent='Rejouer'};
+$('#sc-scrub').addEventListener('input',e=>{PB.p=+e.target.value/1000;PB.play=false;drawSC(0)});
+function drawSC(dt){const cv=$('#sccv');if(!cv||!PB.R)return;const {g,W,H}=cvSetup(cv,Math.round(Math.min(300,Math.max(210,W0()*0.5))));
+ if(PB.play){PB.p=Math.min(1,PB.p+dt/18);if(PB.p>=1)PB.play=false;$('#sc-scrub').value=Math.round(PB.p*1000)}
+ const t=tAt(PB.p),R=PB.R,o=R.out;
+ $('#sc-clock').textContent=t<60?fr(t,t<10?1:0)+' s':Math.floor(t/60)+' min '+String(Math.floor(t%60)).padStart(2,'0');
+ // toast
+ const ev=Object.entries(R.ev).filter(([k,v])=>v<=t&&EVN[k]).sort((a,b)=>b[1]-a[1])[0];const to=$('#sc-toast');
+ if(ev&&PB.p>0){to.classList.remove('off');to.textContent=EVN[ev[0]]}else to.classList.add('off');
+ const T=[valAt(o.Tb,t),valAt(o.Tn,t),valAt(o.Tf,t),valAt(o.Tn,t),valAt(o.Tb,t)],Tg=valAt(o.Tg,t);
+ g.clearRect(0,0,W,H);
+ const pad=8,n=5,gap=6,cw=(W-2*pad-(n-1)*gap)/n,yT=H*0.22,yB=H*0.74,yP=yB+4,yPb=H*0.95;
+ g.fillStyle='#9aa9b3';g.fillRect(pad,yP,W-2*pad,yPb-yP);g.fillStyle=tc(Tg,0,120);g.fillRect(pad,yP+(yPb-yP)*0.3,W-2*pad,(yPb-yP)*0.45);
+ g.fillStyle='#fff';g.font='600 12px Inter,sans-serif';g.textAlign='right';g.fillText('glycol '+fr(Tg,1)+' °C',W-pad-4,yP+(yPb-yP)*0.62);
+ const burnt=x=>x>500?'#2a1a14':tc(x,20,300);
+ T.forEach((Tc,i)=>{const x=pad+i*(cw+gap);g.fillStyle=burnt(Tc);g.beginPath();g.roundRect(x,yT,cw,yB-yT,6);g.fill();
+  g.fillStyle='#d8dee3';g.fillRect(x+cw*0.12,yT-7,cw*0.25,7);g.fillStyle='#b87333';g.fillRect(x+cw*0.63,yT-7,cw*0.25,7);
+  g.fillStyle=Tc>500||Tc<45?'#fff':'#1a0a05';if(Tc<45)g.fillStyle='#1a0a05';if(Tc>500)g.fillStyle='#fff';
+  g.font='700 '+Math.round(Math.min(18,cw/3.6))+'px "Space Grotesk",sans-serif';g.textAlign='center';g.fillText(fr(Tc,0)+'°',x+cw/2,(yT+yB)/2+6);
+  g.font='600 11px Inter,sans-serif';g.fillStyle=Tc>500?'#fff':'#1a0a05';g.fillText(i===2?'défaut':i%2?'voisine':'normale',x+cw/2,yB-8);
+  if(Tc>200&&!RM){for(let k=0;k<2;k++)PB.fl.push({x:x+cw*(0.2+Math.random()*0.6),y:yT-6,vy:-(30+Math.random()*50),life:1,smoke:Tc>500&&Math.random()<0.5})}});
+ // défaut
+ const xm=pad+2*(cw+gap)+cw/2;
+ if(R.typeIn==='int'){const on=t>0&&!(R.ev.melt!==undefined&&t>R.ev.melt+30);if(on){const r=5+3*Math.sin(performance.now()/90);g.fillStyle='rgba(255,240,120,.5)';g.beginPath();g.arc(xm,(yT+yB)/2+22,r*2.2,0,7);g.fill();g.fillStyle='#fff7c2';g.beginPath();g.arc(xm,(yT+yB)/2+22,r,0,7);g.fill()}}
+ else{const cut=R.ev.cut!==undefined&&t>=R.ev.cut;g.strokeStyle=cut?'#777':'#ffdd55';g.lineWidth=4;g.beginPath();g.moveTo(xm-cw*0.25,yT-7);g.lineTo(xm-cw*0.25,yT-26);g.lineTo(xm+cw*0.25,yT-26);g.lineTo(xm+cw*0.25,yT-7);g.stroke();
+  g.fillStyle=cut?'#fff':'#ffdd55';g.font='600 11px Inter,sans-serif';g.textAlign='center';g.fillText(cut?'fusible ouvert':'court-circuit',xm,yT-31)}
+ // flammes et fumée
+ PB.fl=PB.fl.filter(p=>{p.y+=p.vy*dt;p.life-=dt*1.4;if(p.life<=0)return false;g.globalAlpha=p.life*(p.smoke?0.5:0.9);g.fillStyle=p.smoke?'#6b6b6b':(p.life>0.6?'#ffd23f':'#ff5a1f');g.beginPath();g.arc(p.x,p.y,p.smoke?7*(1.4-p.life):4*p.life+1,0,7);g.fill();return true});g.globalAlpha=1;
+ if(PB.p===0){g.fillStyle='rgba(4,32,47,.55)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.font='700 18px "Space Grotesk",sans-serif';g.textAlign='center';g.fillText('Appuyez sur « Provoquer le court-circuit »',W/2,H/2)}
+}
+const W0=()=>($('#sccv')&&$('#sccv').clientWidth)||340;
+/* ---------- impact : simulation pas à pas ---------- */
+const IM={kind:'crush',v:40,m:10,soc:1,inter:'rap'};
+const KCR=1.4e7,DC=0.15*CELL.e;
+const IMC={v:{l:'Vitesse de l’objet',min:5,max:80,st:1,f:v=>fr(v,0)+' km/h',only:'crush'},m:{l:'Masse de l’objet',min:2,max:50,st:1,f:v=>fr(v,0)+' kg',only:'crush'},soc:{l:'État de charge',min:0.1,max:1,st:0.05,f:v=>fr(v*100,0)+' %'},inter:{l:'Barrière entre cellules',sel:INTER}};
+function imCtl(){$('#ctl-im').innerHTML=Object.entries(IMC).filter(([k,c])=>!c.only||c.only===IM.kind).map(([k,c])=>{const id='im-'+k;
+ if(c.sel)return `<div class="f"><label for="${id}">${c.l}</label><select id="${id}" data-i="${k}">${Object.entries(c.sel).map(([v,o])=>`<option value="${v}" ${IM[k]===v?'selected':''}>${o.n}</option>`).join('')}</select></div>`;
+ return `<div class="f"><label for="${id}">${c.l}<output id="${id}-o">${c.f(IM[k])}</output></label><input type="range" id="${id}" data-i="${k}" min="${c.min}" max="${c.max}" step="${c.st}" value="${IM[k]}"></div>`}).join('')}
+$('#ctl-im').addEventListener('input',e=>{const k=e.target.dataset.i;if(!k)return;const c=IMC[k];IM[k]=c.sel?e.target.value:+e.target.value;if(!c.sel)$('#im-'+k+'-o').textContent=c.f(IM[k]);imPrep()});
+$('#im-kind').onclick=e=>{const b=e.target.closest('button');if(!b)return;IM.kind=b.dataset.m;$$('#im-kind button').forEach(x=>x.setAttribute('aria-pressed',x===b));imCtl();imPrep()};
+const IP={R:null,steps:[],i:-1,anim:null,t:0,fl:[],gas:[],imp:0};
+function gasAt(T,pr){return 140*pr+0.5*Math.min(Math.max((T-90)/60,0),1)}            // litres (conditions normales)
+function imPrep(){
+ const vms=IM.v/3.6,E=0.5*IM.m*vms**2,d=Math.min(Math.sqrt(2*E/KCR),0.8*CELL.e);
+ let Risc=null;if(IM.kind==='nail')Risc=0.01;else if(d>=DC)Risc=Math.min(Math.max(0.3*(DC/d)**6,0.005),0.3);
+ const o={type:'int',Risc:Risc||1e6,soc:IM.soc,scen:'drive',Pch:SC.Pch,Tset:SC.Tset,sec:SC.sec,V:SC.V,inter:IM.inter,prot:'pyro',Rcc:1,tend:1800};
+ const R=sim(o,S);R.Eimp=E;R.d=d;R.Risc=Risc;IP.R=R;
+ // évent : pression des gaz dans le volume libre (50 mL)
+ const out=R.out;let vent;for(let i=0;i<out.t.length;i++){const V=gasAt(out.Tf[i],out.pr[i]),p=1+V*(out.Tf[i]+273)/273/0.05;if(p>10){vent=out.t[i];break}}
+ R.ev.vent=vent;
+ const U=3+1.2*IM.soc,ev=R.ev,steps=[];
+ const I0=Risc?U/(1e-3+Risc):0,P0=U*I0,Pd=I0*I0*(Risc||0);
+ steps.push({t:0,k:'impact',n:IM.kind==='nail'?'Le clou traverse la cellule':'L’objet frappe la cellule',
+  x:IM.kind==='nail'?'Essai normalisé : un clou d’acier de 3 mm traverse les électrodes et les met en contact direct.':`L’énergie du choc écrase la cellule. Au-delà d’environ 15 % de son épaisseur, le séparateur se déchire.`,
+  eq:IM.kind==='nail'?`R<sub>cc</sub> ≈ <b>10 mΩ</b> (contact franc par le clou)`:`E = ½·m·v² = ½ × ${IM.m} × ${fr(vms,1)}² = <b>${fr(E,0)} J</b><br>δ = √(2E/k) = <b>${fr(d*1000,1)} mm</b> ${d>=DC?'&gt;':'&lt;'} seuil ${fr(DC*1000,1)} mm`});
+ if(!Risc){steps.push({t:60,k:'end',n:'La cellule encaisse',x:'Déformée, mais le séparateur tient : pas de court-circuit. Elle doit quand même être remplacée, un défaut peut apparaître plus tard.',eq:`δ = ${fr(d*1000,1)} mm &lt; ${fr(DC*1000,1)} mm`});IP.steps=steps;imReset();return}
+ steps.push({t:0.02,k:'short',n:'Court-circuit interne',x:'Les deux électrodes se touchent. Le courant traverse la cellule elle-même : aucun fusible ne peut le couper.',eq:`I = U/(R<sub>int</sub> + R<sub>cc</sub>) = ${fr(U,2)}/(0,001 + ${sig(Risc,2)}) = <b>${fr(I0,0)} A</b><br>P = U·I = <b>${fr(P0,0)} W</b>`});
+ if(ev.sep!==undefined)steps.push({t:Math.max(ev.sep,0.5),k:'spot',n:'Point chaud local',x:'Toute cette puissance est libérée sur un millimètre. Le séparateur fond autour, le trou s’agrandit, le courant augmente : la boucle s’emballe.',eq:`ΔT<sub>loc</sub> ≈ P/(4π·λ·r) = ${fr(Pd,0)}/(4π × 8,5 × 0,001) ≈ <b>${Pd/0.107>1000?'plus de 1000':fr(Pd/0.107,0)} K</b>`});
+ if(ev.sei!==undefined){const k=CHEM.sei.A*Math.exp(-CHEM.sei.Ea/(8.314*363));steps.push({t:ev.sei,k:'sei',n:'90 °C : la chimie démarre',x:'La couche protectrice de l’anode (SEI) se décompose. C’est la première réaction qui produit sa propre chaleur.',eq:`k = A·e<sup>−Eₐ/RT</sup> = 1,7·10¹⁵ × e<sup>−135 080/(8,314 × 363)</sup> = <b>${k.toExponential(1).replace('.',',')} s⁻¹</b><br>Q = H·W·V·(−dc/dt)`})}
+ if(vent!==undefined){const V=gasAt(valAtR(R,'Tf',vent),valAtR(R,'pr',vent));steps.push({t:vent,k:'vent',n:'La cellule gonfle, l’évent s’ouvre',x:'L’électrolyte se vaporise et se décompose. La pression monte dans le boîtier fermé jusqu’à ouvrir la soupape de sécurité.',eq:`p = n·R·T/V = ${fr(V,2)} L × ${fr(valAtR(R,'Tf',vent)+273,0)}/273 ÷ 0,05 L ≈ <b>10 bar</b>`})}
+ if(ev.melt!==undefined)steps.push({t:ev.melt,k:'melt',n:'135 °C : le séparateur fond partout',x:'Le court-circuit n’est plus local : toute la surface des électrodes est en contact.',eq:`P = U²/R ≈ ${fr(U,1)}²/0,005 ≈ <b>${fr(U*U/0.006/1000,1)} kW</b>`});
+ if(ev.run!==undefined)steps.push({t:ev.run,k:'run',n:'Point de non-retour',x:'Les réactions chauffent plus vite que la plaque ne refroidit. Plus rien ne peut arrêter la cellule.',eq:`m·c<sub>p</sub>·dT/dt = Q<sub>réactions</sub> + Q<sub>cc</sub> − (T − T<sub>glycol</sub>)/R<sub>tot</sub><br>dT/dt &gt; <b>1 K/s</b>`});
+ if(ev.o2!==undefined)steps.push({t:ev.o2,k:'fire',n:'Feu',x:'Au-dessus de 200 °C, la cathode NMC libère de l’oxygène. Les gaz qui sortent (CO, H₂, hydrocarbures) s’enflamment.',eq:`NMC → oxyde + <b>O₂</b><br>T<sub>max</sub> cellule = <b>${fr(R.maxTf,0)} °C</b>`});
+ const tq=ev.nrun!==undefined?Math.max(0,ev.nrun-120):0,nT=valAtR(R,'Tn',tq),fT=valAtR(R,'Tf',tq);
+ if(ev.nrun!==undefined)steps.push({t:ev.nrun,k:'prop',n:'Réaction en chaîne',x:'La chaleur traverse la barrière plus vite que la plaque ne l’évacue : la voisine s’emballe à son tour, puis la suivante.',eq:`q = G·(T<sub>défaut</sub> − T<sub>voisine</sub>) = ${fr(R.G,2)} × (${fr(fT,0)} − ${fr(nT,0)}) ≈ <b>${fr(R.G*(fT-nT),0)} W</b>`});
+ const tEnd=R.out.t[R.out.t.length-1],Vg=gasAt(R.maxTf,R.out.pr[R.out.pr.length-1]);
+ steps.push({t:tEnd,k:'end',n:ev.nrun!==undefined?'Bilan : propagation':'Bilan : une seule cellule perdue',x:ev.nrun!==undefined?'Avec cette barrière, le module part en chaîne. Essayez l’aérogel.':'La barrière a contenu la chaleur : les voisines survivent.',eq:`Énergie libérée : <b>${fmtE(R.E.elec+R.E.chem)}</b> · gaz ≈ <b>${fr(Vg,0)} L</b><br>Voisine au plus chaud : <b>${fr(R.maxTn,0)} °C</b>`});
+ IP.steps=steps.sort((a,b)=>a.t-b.t);imReset()}
+function valAtR(R,k,t){const T=R.out.t,A=R.out[k];if(t<=T[0])return A[0];for(let i=1;i<T.length;i++)if(T[i]>=t){const u=(t-T[i-1])/(T[i]-T[i-1]||1);return A[i-1]+(A[i]-A[i-1])*u}return A[A.length-1]}
+function imReset(){IP.i=-1;IP.t=0;IP.anim=null;IP.imp=0;IP.fl=[];IP.gas=[];imCard()}
+function imGo(i){if(i<0||i>=IP.steps.length)return;const from=IP.t,to=IP.steps[i].t;if(i>0){const c=$('#imcv'),r=c.getBoundingClientRect();if(r.top<0||r.top>120)window.scrollBy({top:r.top-8,behavior:RM?'auto':'smooth'})}
+ IP.anim={from,to,u:0,dur:i===0?1.4:Math.min(4,1.2+Math.log10(1+Math.max(to-from,0))*1.1),i};imCard(true)}
+$('#im-go').onclick=()=>{imReset();const c=$('#imcv'),r=c.getBoundingClientRect();window.scrollBy({top:r.top-8,behavior:RM?'auto':'smooth'});imGo(0)};
+function imCard(moving){const el=$('#im-story'),i=IP.anim?IP.anim.i:IP.i;
+ if(i<0){el.innerHTML='<p class="mut">Réglez le choc, puis lancez l’impact. L’animation s’arrête à chaque étape pour l’expliquer.</p>';return}
+ const st=IP.steps[i],n=IP.steps.length;
+ el.innerHTML=`<div class="dots">${IP.steps.map((x,j)=>`<button data-j="${j}" aria-label="Étape ${j+1}" class="${j<=i?'on':''}"></button>`).join('')}</div>
+ <div class="small mut">Étape ${i+1} / ${n} · t = ${fmtT(st.t)}</div><h3>${st.n}</h3>${moving?'':`<p>${st.x}</p><div class="fx">${st.eq}</div>`}
+ <div class="seg" style="margin-top:10px">${i>0?'<button id="im-prev">Précédent</button>':''}${i<n-1?`<button class="pri" id="im-next" ${moving?'disabled':''}>Étape suivante</button>`:'<button id="im-again">Recommencer</button>'}</div>`}
+$('#im-story').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.id==='im-next')imGo(IP.i+1);else if(b.id==='im-again'){imReset();imGo(0)}
+ else if(b.id==='im-prev'){IP.anim=null;IP.i--;IP.t=IP.steps[IP.i].t;IP.imp=1;imCard()}
+ else if(b.dataset.j!==undefined){const j=+b.dataset.j;IP.anim=null;IP.i=j;IP.t=IP.steps[j].t;IP.imp=1;imCard()}});
+function drawImpact(dt){const cv=$('#imcv');if(!cv)return;const W1=cv.clientWidth||340,H=Math.round(Math.min(460,Math.max(330,W1*0.95)));const {g,W}=cvSetup(cv,H);
+ const R=IP.R;if(!R)return;
+ if(IP.anim){const a=IP.anim;a.u=Math.min(1,a.u+dt/a.dur);const e=a.u<0.5?2*a.u*a.u:1-((-2*a.u+2)**2)/2;
+  if(a.i===0){IP.imp=e;IP.t=0}else IP.t=a.from+(a.to-a.from)*e;
+  if(a.u>=1){IP.i=a.i;IP.anim=null;IP.t=a.to;if(a.i===0)IP.imp=1;imCard()}}
+ const t=IP.t,ev=R.ev,Tf=valAtR(R,'Tf',t),Tn=valAtR(R,'Tn',t),Tg=valAtR(R,'Tg',t),pr=valAtR(R,'pr',t);
+ const vented=ev.vent!==undefined&&t>=ev.vent,fire=ev.o2!==undefined&&t>=ev.o2,shorted=R.Risc&&IP.imp>=1;
+ g.clearRect(0,0,W,H);
+ // décor
+ const yTop=H*0.3,yB=H*0.8,yP=yB+6,yPb=H*0.94,pad=8,cwN=W*0.2,cwC=W-2*pad-2*cwN-2*8,xC=pad+cwN+8;
+ g.fillStyle='#9aa9b3';g.fillRect(pad,yP,W-2*pad,yPb-yP);g.fillStyle=tc(Tg,0,120);g.fillRect(pad,yP+(yPb-yP)*0.3,W-2*pad,(yPb-yP)*0.45);
+ // voisines
+ const burnt=x=>x>500?'#2a1a14':tc(x,20,300);
+ [[pad,Tn,ev.nrun!==undefined&&t>=ev.nrun],[xC+cwC+8,Tn,ev.nrun!==undefined&&t>=ev.nrun]].forEach(([x,T,onf])=>{g.fillStyle=burnt(T);g.beginPath();g.roundRect(x,yTop,cwN,yB-yTop,6);g.fill();
+  g.fillStyle=T>500?'#fff':'#1a0a05';g.font='700 15px "Space Grotesk",sans-serif';g.textAlign='center';g.fillText(fr(T,0)+' °C',x+cwN/2,(yTop+yB)/2);g.font='600 11px Inter,sans-serif';g.fillText('voisine',x+cwN/2,(yTop+yB)/2+16);
+  if(onf&&!RM)for(let k=0;k<2;k++)IP.fl.push({x:x+cwN*(0.2+Math.random()*0.6),y:yTop-2,vy:-(40+Math.random()*60),vx:(Math.random()-0.5)*20,life:1,kind:'f'})});
+ // cellule centrale en coupe, avec gonflement
+ const p=vented?1:Math.min(1+gasAt(Tf,pr)*(Tf+273)/273/0.05,10),bul=(p-1)/9*W*0.03;
+ g.save();g.beginPath();g.moveTo(xC,yTop);g.lineTo(xC+cwC,yTop);g.quadraticCurveTo(xC+cwC+bul*2,(yTop+yB)/2,xC+cwC,yB);g.lineTo(xC,yB);g.quadraticCurveTo(xC-bul*2,(yTop+yB)/2,xC,yTop);g.closePath();
+ g.fillStyle=burnt(Tf);g.fill();g.clip();
+ // champ de température illustratif autour du défaut
+ const ix=xC+cwC*0.55,dmax=IM.kind==='nail'?(yB-yTop)*0.7:Math.min(R.d/CELL.e,0.8)*(yB-yTop)*1.6;
+ if(shorted){const rad=12+Math.min(1,Math.sqrt(t/40))*cwC*0.9,Ts=Math.max(Tf,Math.min(Tf+R.pkLoc,900));const gr=g.createRadialGradient(ix,yTop+dmax*IP.imp*0.8,2,ix,yTop+dmax*IP.imp*0.8,rad);gr.addColorStop(0,fire?'#fff2b0':burnt(Ts));gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(xC-20,yTop,cwC+40,yB-yTop)}
+ // couches d'électrodes qui se plient
+ const nL=14,dent=x=>{const s=cwC*(IM.kind==='nail'?0.05:0.18);return dmax*IP.imp*Math.exp(-((x-ix)**2)/(2*s*s))};
+ for(let j=0;j<nL;j++){const y0=yTop+8+(yB-yTop-16)*j/(nL-1),depthF=Math.max(0,1-j/(nL*0.9));g.beginPath();
+  for(let x=xC;x<=xC+cwC;x+=3){const y=y0+(IM.kind==='nail'?0:dent(x)*depthF);x===xC?g.moveTo(x,y):g.lineTo(x,y)}
+  const sep=j%2===1;g.strokeStyle=sep?'rgba(255,255,255,.85)':(j%4===0?'rgba(40,44,50,.75)':'rgba(120,85,50,.75)');g.lineWidth=sep?1.2:3;g.stroke()}
+ // déchirure / étincelle
+ if(shorted&&!(ev.melt!==undefined&&t>ev.melt+20)){const yy=yTop+dmax*0.8,r=6+3*Math.sin(performance.now()/80);g.fillStyle='rgba(255,240,120,.55)';g.beginPath();g.arc(ix,yy,r*2.4,0,7);g.fill();g.fillStyle='#fffbe0';g.beginPath();g.arc(ix,yy,r,0,7);g.fill()}
+ g.restore();
+ g.strokeStyle='#e9f4f9';g.lineWidth=2;g.beginPath();g.moveTo(xC,yTop);g.lineTo(xC+cwC,yTop);g.quadraticCurveTo(xC+cwC+bul*2,(yTop+yB)/2,xC+cwC,yB);g.lineTo(xC,yB);g.quadraticCurveTo(xC-bul*2,(yTop+yB)/2,xC,yTop);g.stroke();
+ // bornes et évent
+ g.fillStyle='#d8dee3';g.fillRect(xC+cwC*0.24,yTop-9,cwC*0.12,9);g.fillStyle='#b87333';g.fillRect(xC+cwC*0.84,yTop-9,cwC*0.12,9);
+ const vx=xC+cwC*0.03;g.fillStyle=vented?'#222':'#8fa0aa';g.fillRect(vx,yTop-4,cwC*0.2,4);
+ g.fillStyle='#e9f4f9';g.font='600 11px Inter,sans-serif';g.textAlign='center';g.fillText(vented?'évent ouvert':'évent',vx+cwC*0.1,yTop-12);
+ if(vented&&!RM&&t<(R.out.t[R.out.t.length-1]*0.6)){const n=fire?3:2;for(let k=0;k<n;k++)IP.fl.push({x:vx+cwC*0.1+(Math.random()-0.5)*cwC*0.15,y:yTop-6,vy:-(70+Math.random()*90),vx:(Math.random()-0.5)*40,life:1,kind:fire?'f':'g'})}
+ // impacteur
+ if(IP.anim&&IP.anim.i===0||IP.i>=0){const yi=yTop-H*0.22*(1-IP.imp)+dmax*IP.imp*0.9;
+  if(IM.kind==='nail'){g.fillStyle='#c9d1d6';g.fillRect(ix-3,yi-H*0.28,6,H*0.28);g.beginPath();g.moveTo(ix-3,yi);g.lineTo(ix+3,yi);g.lineTo(ix,yi+10);g.fill();g.fillRect(ix-12,yi-H*0.28,24,6)}
+  else{const wI=cwC*0.5;g.fillStyle='#5b6670';g.beginPath();g.moveTo(ix-wI/2,yi-H*0.2);g.lineTo(ix+wI/2,yi-H*0.2);g.lineTo(ix+wI*0.15,yi-6);g.quadraticCurveTo(ix,yi+4,ix-wI*0.15,yi-6);g.closePath();g.fill();g.fillStyle='#8a96a0';g.fillRect(ix-wI/2,yi-H*0.2,wI,6)}}
+ // particules
+ IP.fl=IP.fl.filter(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt*(q.kind==='g'?0.9:1.5);if(q.life<=0)return false;
+  g.globalAlpha=q.life*(q.kind==='g'?0.45:0.9);g.fillStyle=q.kind==='g'?'#cfd6da':(q.life>0.55?'#ffd23f':'#ff5a1f');g.beginPath();g.arc(q.x,q.y,q.kind==='g'?9*(1.3-q.life):4*q.life+1.5,0,7);g.fill();return true});g.globalAlpha=1;
+ // HUD
+ g.fillStyle='rgba(4,32,47,.75)';g.fillRect(6,6,W-12,40);g.fillStyle='#fff';g.font='700 15px "Space Grotesk",sans-serif';g.textAlign='left';
+ g.fillText('t = '+(t<60?fr(t,t<10?1:0)+' s':Math.floor(t/60)+' min '+String(Math.floor(t%60)).padStart(2,'0')),14,24);
+ g.textAlign='right';g.fillText(fr(Tf,0)+' °C',W-14,24);g.font='600 12px Inter,sans-serif';
+ g.fillText(vented?`gaz libérés ≈ ${fr(gasAt(Tf,pr),0)} L`:`pression ≈ ${fr(p,1)} bar`,W-14,40);g.textAlign='left';g.fillText(IP.anim&&IP.anim.i>0?'temps accéléré':'cellule en coupe',14,40);
+ g.fillStyle='#fff';g.font='600 12px Inter,sans-serif';g.textAlign='right';g.fillText('glycol '+fr(Tg,1)+' °C',W-pad-4,yP+(yPb-yP)*0.62);
+}
+
+/* ---------- boucle d'animation ---------- */
+let lastF=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-lastF)/1000);lastF=now;
+ if(!document.hidden){if(cur==='accueil')drawScene(RM?0:dt);if(cur==='canal')drawFlow(RM?0:dt);if(cur==='court-circuit')drawSC(dt);if(cur==='impact')drawImpact(dt)}
+ requestAnimationFrame(loop)}
+
+/* ---------- canal ---------- */
+function renderCanal(){
+ const r=regime(S),c=r.c;
+ $('#c-re').textContent=fr(c.Re,0);$('#c-reg').textContent=c.Re<2300?'laminaire':c.Re<4000?'transition':'turbulent';
+ $('#c-gz').textContent=fr(c.Gz,0);$('#c-gzt').textContent=c.Gz>10?'entrée thermique':'quasi établi';
+ $('#c-dp').textContent=sig(c.dp,3)+' Pa';$('#c-pp').textContent=sig(r.Pp,2)+' W';
+ CR=r;
+ $('#forms').innerHTML=`<div class="fx"><span>Reynolds</span>Re = ρ·v·D<sub>h</sub>/μ = ${c.F.rho} × ${fr(c.v,3)} × ${fr(c.Dh,4)} / ${sig(c.F.mu,2)} = <b>${fr(c.Re,0)}</b></div>
+ <div class="fx"><span>Nusselt → coefficient d’échange</span>h = Nu·λ/D<sub>h</sub> = ${fr(r.Nu,2)} × ${c.F.lam} / ${fr(c.Dh,4)} = <b>${fr(r.h,0)} W/m²K</b></div>
+ <div class="fx"><span>Perte de charge</span>ΔP = (f·L/D<sub>h</sub> + ΣK)·ρv²/2 = <b>${sig(c.dp,3)} Pa</b></div>`;
+ defi($('#defi-canal'),'Passez en turbulent (Re > 4000).',c.Re>4000,`Re = ${fr(c.Re,0)} avec ${esc(c.F.n)}. La pompe consomme ${sig(r.Pp,2)} W, pour un T max de ${fr(r.Tmax,1)} °C : le turbulent coûte cher pour peu de gain.`,'Indice : le glycol est trop visqueux. Changez de fluide et de section.');
+ $('#ca-geo').textContent=`Dh = ${fr(c.Dh*1000,2)} mm, rapport d’aspect ${fr(c.a,2)}, vitesse ${fr(c.v,3)} m/s, Pr = ${fr(c.Pr,1)}, ${c.nch} canaux de ${fr(c.L*1000,0)} mm.`;
+ // Nu(Re)
+ const Res=[],a=c.a,Dh=c.Dh,L=c.L,Pr=c.Pr;for(let i=0;i<=120;i++)Res.push(50*10**(i/120*Math.log10(1e5/50)));
+ const ser=[];
+ for(const k of CORR){const y=Res.map(R=>nuAll(R,Pr,a,Dh,L).nu[k.id]),ok=Res.map(R=>nuAll(R,Pr,a,Dh,L).ok[k.id]);
+  ser.push({x:Res,y:y.map((v,i)=>ok[i]?NaN:v),c:k.c,dash:1,w:1.5});ser.push({x:Res,y:y.map((v,i)=>ok[i]?v:NaN),c:k.c,w:k.id===S.corr?3.5:2})}
+ const marks=[{x:Math.min(Math.max(c.Re,50),1e5),y:c.nu[S.corr],c:'var(--ink)'}];
+ const nu=parseFloat(String($('#nu-user').value).replace(',','.'));if(nu>0)marks.push({x:c.Re,y:nu,c:'var(--hot)',fill:'var(--hot)',label:'votre Nu',r:5});
+ plot($('#ch-nu'),{series:ser,xlog:1,ylog:1,xr:[50,1e5],yr:[1,1000],xl:'Re',yl:'Nu',marks,bands:[{x0:2300,x1:4000,fill:'#e9a400',label:'transition'}],xf:v=>v>=1000?(v/1000)+' k':String(v),h:270});
+ // lignes
+ const max=Math.max(...CORR.map(k=>c.nu[k.id]));
+ $('#nu-rows').innerHTML=CORR.map(k=>{const v=c.nu[k.id],rr=regime(S,k.id),ok=c.ok[k.id];
+  return `<button class="row" data-c="${k.id}" aria-pressed="${k.id===S.corr}"><span class="nm"><i class="sw" style="background:${k.c}"></i>${k.n}</span><span class="val">Nu ${fr(v,1)}</span><span class="bar"><i style="width:${Math.min(100,100*v/max)}%;background:${k.c}"></i></span><span class="meta">${k.d}. h = ${fr(rr.h,0)} W/m²K, T max = ${fr(rr.Tmax,1)} °C <span class="tag ${ok?'good':'bad'}">${ok?'applicable':'hors domaine'}</span></span></button>`}).join('');
+ if(nu>0){$('#nu-user-out').innerHTML=CORR.filter(k=>c.ok[k.id]).map(k=>`${esc(k.n)} : écart ${fr(100*(c.nu[k.id]-nu)/nu,0)} %`).join('<br>')}else $('#nu-user-out').textContent='';
+ // frottement
+ const fy=Res.map(R=>fric(R,a,Dh,L,S.rug*1e-6));
+ plot($('#ch-f'),{series:[{x:Res,y:fy.map(z=>z.f),c:'var(--blue)',w:2.5,label:'f réel'},{x:Res,y:Res.map(R=>fric(R,a,Dh,L,S.rug*1e-6).flam).map((v,i)=>Res[i]<4000?v:NaN),c:'var(--mut)',dash:1,w:1.5}],xlog:1,ylog:1,xr:[50,1e5],yr:[0.01,10],xl:'Re',yl:'f (Darcy)',marks:[{x:Math.min(Math.max(c.Re,50),1e5),y:c.f,c:'var(--hot)'}],bands:[{x0:2300,x1:4000,fill:'#e9a400',label:'transition'}],xf:v=>v>=1000?(v/1000)+' k':String(v),h:240});
+ const dyn=c.F.rho*c.v**2/2;
+ $('#dp-tab').innerHTML=`<tr><th>Terme</th><th>Formule</th><th>Valeur</th></tr>
+ <tr><td>Régulière</td><td>f·L/Dh·ρv²/2</td><td>${sig(c.dpReg,3)} Pa</td></tr>
+ <tr><td>Singulière</td><td>ΣK·ρv²/2</td><td>${sig(c.dpSing,3)} Pa</td></tr>
+ <tr><td>f·Re établi</td><td>Shah & London</td><td>${fr(c.fr.fRe,1)}</td></tr>
+ <tr><td>Longueur d’établissement</td><td>0,05·Re·Dh</td><td>${fr(c.fr.Lh*1000,0)} mm</td></tr>
+ <tr><td>Pompe / chaleur évacuée</td><td>ΔP·q/η ÷ Q</td><td>1 W pour ${sig(r.Qmod/r.Pp,2)} W</td></tr>`;
+ // compromis
+ const pser=[],pm=[];[[2,'#2a9d8f'],[3,'#0a5a83'],[5,'#e8401c']].forEach(([hh,col])=>{const xs=[],ys=[];for(let q=0.25;q<=12.001;q*=1.15){const rr=regime(Object.assign({},S,{h:hh,q}));xs.push(rr.Pp);ys.push(rr.Tmax)}pser.push({x:xs,y:ys,c:col,label:'h = '+hh+' mm',lab0:1})});
+ const allY=pser.flatMap(s=>s.y).concat(r.Tmax),allX=pser.flatMap(s=>s.x);
+ const ymin=Math.floor(Math.min(...allY)/5)*5,ymax=Math.ceil(Math.min(Math.max(...allY),ymin+60)/5)*5;
+ const xmin=10**Math.floor(Math.log10(Math.min(...allX))),xmax=10**Math.ceil(Math.log10(Math.max(...allX)));
+ plot($('#ch-par'),{series:pser,xlog:1,xr:[xmin,xmax],yr:[ymin,ymax],xl:'puissance de pompe d’un module (W)',yl:'T max (°C)',marks:[{x:r.Pp,y:r.Tmax,c:'var(--ink)',label:'vous'}],xf:v=>v<1?String(v).replace('.',','):String(v),yf:v=>fr(v,0),h:260});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('#nu-rows .row');if(b){S.corr=b.dataset.c;render()}});
+$('#nu-user').addEventListener('input',schedule);
+
+/* ---------- coupe ---------- */
+function heat(t){t=Math.min(Math.max(t,0),1);const st=[[0,[20,90,170]],[0.35,[60,190,220]],[0.6,[250,210,90]],[0.8,[245,120,50]],[1,[200,30,30]]];for(let i=1;i<st.length;i++)if(t<=st[i][0]){const [a,ca]=st[i-1],[b,cb]=st[i],u=(t-a)/(b-a);return `rgb(${ca.map((v,j)=>Math.round(v+(cb[j]-v)*u)).join(',')})`}}
+function renderCoupe(){
+ const r=regime(S);
+ $('#g-tmax').textContent=fr(r.Tmax,1)+' °C';$('#g-tmax').className=r.Tmax>45?'hot':'';
+ defi($('#defi-coupe'),'Descendez sous 35 °C sans toucher au glycol ni au courant (2C, 2 L/min, 20 °C).',S.C===2&&S.q===2&&S.Tin===20&&r.Tmax<35,`${fr(r.Tmax,1)} °C. Regardez quelle barre a le plus baissé.`,'Indice : la cellule elle-même ne se change pas. Il reste l’interface et les canaux.');
+ $('#g-rext').textContent=sig(r.R.ext,2)+' K/W';
+ const Bi=r.R.cell_moy*3/2/r.R.ext*0+ (1/(r.R.ext*CELL.A))*CELL.H/CELL.lp;$('#g-bi').textContent='Bi = '+fr(Bi,1);
+ bars($('#layerbars'),layerItems(r));
+ const cv=$('#fd'),cel=r.cells[1],F=fd2D(S,cel.Q,cel.Tfm,r.h);
+ const W=cv.clientWidth||340,dpr=window.devicePixelRatio||1;
+ const Ht=F.ys.reduce((a,b)=>a+b.dy,0),Hpx=Math.min(320,Math.max(160,W*Ht/(2*F.W)));
+ cv.width=W*dpr;cv.height=Hpx*dpr;cv.style.height=Hpx+'px';const g=cv.getContext('2d');g.scale(dpr,dpr);
+ let lo=1e9;for(let k=0;k<F.T.length;k++)if(!F.fl[k])lo=Math.min(lo,F.T[k]);const hi=Math.max(F.tmax,lo+0.5);const mL=4,mR=4,w2=(W-mL-mR)/2;
+ let y=0;for(let j=0;j<F.ny;j++){const dy=F.ys[j].dy/Ht*Hpx;for(let i=0;i<F.nx;i++){const k=j*F.nx+i;g.fillStyle=F.fl[k]?'#0b3550':heat((F.T[k]-lo)/(hi-lo));const xw=w2/F.nx;
+  g.fillRect(mL+w2+i*xw,y,xw+0.6,dy+0.6);g.fillRect(mL+w2-(i+1)*xw,y,xw+0.6,dy+0.6)}y+=dy}
+ const tc=getComputedStyle(document.body).color;g.font='600 12px Inter, sans-serif';g.fillStyle='#fff';g.textAlign='center';
+ const ych=(S.etim+S.epl+S.h/2)/1000/Ht*Hpx;g.fillText('glycol '+fr(F.Tf,1)+' °C',mL+w2,ych+4);
+ g.textAlign='left';g.fillStyle='#0b2230';g.fillText('haut : '+fr(F.tmax,1)+' °C',mL+6,14);
+ const T1D=cel.Tfm+cel.Q*r.R.ext,d=100*((F.tmax-F.Tf)-(T1D-F.Tf))/(T1D-F.Tf);
+ $('#fd-out').innerHTML=`Coupe d’un canal et de ses deux demi-cloisons, pas de ${fr(F.pitch*1000,1)} mm. Bleu foncé à rouge : de ${fr(lo,1)} à ${fr(hi,1)} °C.<br>Base de la cellule : modèle 1D <b>${fr(T1D,1)} °C</b>, calcul 2D <b>${fr(F.tmax,1)} °C</b> au plus chaud (${fr(F.tmean,1)} °C en moyenne). Écart sur l’échauffement : <b class="${d>10?'hot':'okc'}">${d>0?'+':''}${fr(d,0)} %</b>. ${d>10?'Le modèle 1D est optimiste : la chaleur doit contourner la cloison, l’effet d’ailette est mauvais. Rapprochez les canaux ou épaississez la plaque.':d<-10?'Le modèle 1D est prudent : en 2D, le fond du canal et les cloisons échangent aussi, comme des ailettes. Le rapport surestime un peu la température, ce qui va dans le sens de la sécurité.':'Les deux modèles sont d’accord : le modèle 1D est validé pour cette géométrie.'}`;
+}
+
+/* ---------- court-circuit ---------- */
+const SC={type:'int',Risc:0.3,soc:1,Rcc:0.002,prot:'pyro',scen:'fast',Pch:5,Tset:20,sec:true,V:6,inter:'rap'};
+const SCC={
+ Risc:{l:'Résistance du défaut interne',min:Math.log10(0.005),max:Math.log10(20),st:0.01,log:1,f:v=>v<1?fr(v*1000,0)+' mΩ':fr(v,1)+' Ω',hint:'Petite : contact franc entre électrodes (dendrite, particule). Grande : micro-défaut qui décharge lentement.',only:'int'},
+ soc:{l:'État de charge',min:0.1,max:1,st:0.05,f:v=>fr(v*100,0)+' %',hint:'Une cellule pleine stocke plus d’énergie à libérer.'},
+ Rcc:{l:'Résistance du court-circuit externe',min:Math.log10(0.0005),max:Math.log10(1),st:0.01,log:1,f:v=>v<1?fr(v*1000,1)+' mΩ':fr(v,1)+' Ω',hint:'Une clé tombée sur les bornes ≈ 1 à 3 mΩ.',only:'ext'},
+ prot:{l:'Protection',sel:{pyro:'Pyrofusible, coupe en 5 ms',fus:'Fusible lent, coupe en 2 s',none:'Aucune (défaillance du BMS)'},only:'ext'},
+ scen:{l:'Situation du véhicule',sel:Object.fromEntries(Object.entries(SCEN).map(([k,v])=>[k,v.n]))},
+ Pch:{l:'Puissance du chiller',min:2,max:20,st:1,f:v=>fr(v,0)+' kW',hint:'Le rapport retient 5 kW pour la charge rapide.'},
+ Tset:{l:'Consigne du glycol',min:5,max:30,st:1,f:v=>fr(v,0)+' °C'},
+ V:{l:'Volume de glycol dans la boucle',min:2,max:30,st:1,f:v=>fr(v,0)+' L',hint:'Inertie thermique : un réservoir tampon absorbe un pic de chaleur.'},
+ inter:{l:'Barrière entre cellules',sel:Object.fromEntries(Object.entries(INTER).map(([k,v])=>[k,v.n]))},
+ sec:{l:'Mode secours',tog:1,hint:'À la détection (60 °C ou 0,5 K/s), consigne à 5 °C, débit doublé, charge coupée.'}};
+function scCtl(){$('#ctl-sc').innerHTML=Object.entries(SCC).filter(([k,c])=>!c.only||c.only===SC.type).map(([k,c])=>{const id='sc-'+k;
+ if(c.sel)return `<div class="f"><label for="${id}">${c.l}</label><select id="${id}" data-s="${k}">${Object.entries(c.sel).map(([v,n])=>`<option value="${v}" ${SC[k]===v?'selected':''}>${n}</option>`).join('')}</select></div>`;
+ if(c.tog)return `<div class="f"><label for="${id}">${c.l}</label><div class="seg"><button id="${id}" data-s="${k}" aria-pressed="${SC[k]}">${SC[k]?'Activé':'Désactivé'}</button></div><div class="hint">${c.hint}</div></div>`;
+ const v=c.log?Math.log10(SC[k]):SC[k];
+ return `<div class="f"><label for="${id}">${c.l}<output id="${id}-o">${c.f(SC[k])}</output></label><input type="range" id="${id}" data-s="${k}" min="${c.min}" max="${c.max}" step="${c.st}" value="${v}">${c.hint?`<div class="hint">${c.hint}</div>`:''}</div>`}).join('')}
+$('#ctl-sc').addEventListener('input',e=>{const k=e.target.dataset.s;if(!k)return;const c=SCC[k];SC[k]=c.sel?e.target.value:c.log?10**(+e.target.value):+e.target.value;if(!c.sel)$('#sc-'+k+'-o').textContent=c.f(SC[k]);scSchedule()});
+$('#ctl-sc').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;SC.sec=!SC.sec;b.setAttribute('aria-pressed',SC.sec);b.textContent=SC.sec?'Activé':'Désactivé';scSchedule()});
+$('#sc-type').onclick=e=>{const b=e.target.closest('button');if(!b)return;SC.type=b.dataset.t;$$('#sc-type button').forEach(x=>x.setAttribute('aria-pressed',x===b));scCtl();scPic();renderSC()};
+let st2=null;const scSchedule=()=>{clearTimeout(st2);st2=setTimeout(renderSC,120)};
+function scPic(){$('#sc-expl').innerHTML=SC.type==='int'?'Une dendrite perce le séparateur : le courant passe <b>dans</b> la cellule, aucun fusible ne peut le couper.':'Un outil relie les bornes : le courant passe <b>par</b> le circuit, le fusible peut le couper.'}
+function renderSC(){
+ const R=sim(SC,S),ev=R.ev,o=R.out;R.typeIn=SC.type;PB.R=R;if(PB.p===0&&!PB.play){}else if(!PB.play){PB.p=1;$('#sc-scrub').value=1000}
+ defi($('#defi-sc'),'Sauvez la voisine (sous 80 °C) sans adoucir le court-circuit interne.',SC.type==='int'&&SC.Risc<=0.31&&R.nrun===null&&R.maxTn<80,`La voisine plafonne à ${fr(R.maxTn,0)} °C. C'est la barrière qui a fait la différence, pas le chiller.`,'Indice : essayez d’abord un chiller de 20 kW, puis changez la barrière.');
+ const v=$('#sc-verdict');
+ if(R.nrun!==null){v.className='verdict bad';v.innerHTML=`<b>La voisine s’emballe à ${fmtT(R.nrun)}</b>La chaleur traverse la barrière plus vite que la plaque ne l’évacue : la propagation commence.`}
+ else if(R.frun!==null){v.className='verdict mid';v.innerHTML=`<b>Cellule perdue à ${fmtT(R.frun)}, voisine contenue à ${fr(R.maxTn,0)} °C</b>Le défaut ne peut pas être arrêté, mais il reste confiné à une cellule.`}
+ else if(R.loc){v.className='verdict mid';v.innerHTML=`<b>Cellule hors service, mais pas d’emballement (${fr(R.maxTf,0)} °C au maximum)</b>Le défaut a brûlé localement et vidé la cellule ; sa chaleur a été absorbée sans réaction en chaîne.`}
+ else{v.className='verdict';v.innerHTML=`<b>Pas d’emballement (${fr(R.maxTf,0)} °C au maximum)</b>${SC.type==='ext'&&SC.prot!=='none'?'La protection a coupé le courant avant que la cellule ne chauffe.':'Le refroidissement évacue toute la chaleur du défaut.'}`}
+ const ymax=Math.max(60,Math.ceil(Math.max(...o.Tf,...o.Tn)/50)*50);
+ const tmax=o.t[o.t.length-1];
+ const tm=o.t.map(x=>x/60);plot($('#ch-sc'),{series:[{x:tm,y:o.Tg,c:'var(--blue)'},{x:tm,y:o.Tn,c:'var(--warn)'},{x:tm,y:o.Tf,c:'var(--hot)',w:3}],xr:[0,tmax/60],yr:[0,ymax],xl:'temps (min)',yl:'°C',xf:v=>fr(v,0),yf:v=>fr(v,0),h:260});
+ const S2=[
+  ['Court-circuit',0,SC.type==='int'?`Défaut interne de ${SCC.Risc.f(SC.Risc)}, cellule à ${fr(R.T0,0)} °C.`:`Court-circuit externe de ${SCC.Rcc.f(SC.Rcc)} : ${fr(U0()/(1e-3+SC.Rcc),0)} A.`],
+  SC.type==='ext'?['Coupure',ev.cut,SC.prot==='none'?'Rien ne coupe le courant.':'Le fusible ouvre le circuit.']:null,
+  SC.type==='int'?['Séparateur percé',ev.sep,`Au point de contact, la chaleur concentrée sur 1 mm porterait la matière à ${R.pkLoc>1000?'plus de 1000':fr(R.pkLoc,0)} °C : le séparateur fond autour, le trou s’agrandit, la résistance chute.`]:null,
+  SC.type==='int'?['Réactions locales',ev.loc,'Autour du défaut, l’électrolyte et les électrodes réagissent : un foyer se forme dans la cellule.']:null,
+  ['Détection BMS',ev.det,SC.sec?'Charge coupée, chiller en mode secours.':'Charge coupée.'],
+  ['SEI > 90 °C',ev.sei,'La couche protectrice de l’anode se décompose et dégage de la chaleur.'],
+  ['Séparateur fondu',ev.melt,ev.toint!==undefined?'Le court-circuit externe devient interne : plus rien ne l’arrête.':'Les électrodes se touchent sur toute la surface.'],
+  ['Point de non-retour',ev.run,'La cellule chauffe de plus de 1 °C par seconde.'],
+  ['Cathode > 200 °C',ev.o2,'La cathode libère de l’oxygène, l’électrolyte peut s’enflammer.'],
+  ['Voisine emballée',ev.nrun,'Propagation à la cellule suivante.']].filter(Boolean).sort((x,y)=>(x[1]??1e12)-(y[1]??1e12));
+ $('#sc-steps').innerHTML=S2.map(([n,t,d])=>`<li class="${t===undefined?'no':''}"><b>${t===undefined?'non atteint':fmtT(t)}</b><span><b>${n}</b> · ${d}</span></li>`).join('');
+ const E=R.E,tot=E.elec+E.chem;
+ bars($('#sc-energy'),[{n:'Électrique (courts-circuits)',v:E.elec,c:'var(--warn)',t:fmtE(E.elec)},{n:'Chimique (réactions)',v:E.chem,c:'var(--hot)',t:fmtE(E.chem)},{n:'Vers le glycol',v:Math.max(E.toGly,0),c:'var(--blue)',t:fmtE(E.toGly)},{n:'Vers les voisines',v:Math.max(E.toN,0),c:'var(--tim)',t:fmtE(E.toN)}]);
+ $('#sc-energy').insertAdjacentHTML('beforeend',`<p class="small mut">Glycol au plus chaud : ${fr(R.maxTg,1)} °C${R.sat?', chiller saturé pendant le défaut':''}. Résistance cellule → glycol : ${fr(R.Rt,2)} K/W (onglet Coupe). Barrière : ${fr(R.G,2)} W/K par voisine.</p>`);
+}
+const U0=()=>3.0+1.2*SC.soc;
+const fmtT=t=>t<1?fr(t*1000,0)+' ms':t<120?fr(t,0)+' s':fr(t/60,1)+' min';
+const fmtE=e=>Math.abs(e)>=1e6?fr(e/1e6,2)+' MJ':fr(e/1e3,0)+' kJ';
+$('#sc-rules').innerHTML=[
+ ['Avant tout','Tenir la charge rapide : 5 kW à 2C dans le rapport, avec 25 % de marge.'],
+ ['Marge','Garder de la puissance en réserve au-dessus de la charge normale : sinon le glycol chauffe tout le pack pendant le défaut.'],
+ ['Inertie','Un volume de glycol plus grand amortit le pic de chaleur, sans payer un chiller plus gros.'],
+ ['Réactivité','Un mode secours (consigne basse, débit doublé) gagne quelques degrés sur les voisines.'],
+ ['Limite','Le chiller ne sauve jamais la cellule en défaut interne : sa chaleur est bloquée par la résistance cellule → plaque. Ce qui protège les voisines, c’est la barrière entre cellules.']].map(([a,b])=>`<li><b>${a}</b><span>${b}</span></li>`).join('');
+$('#sc-cmp').onclick=()=>{
+ const out=$('#sc-cmp-out');out.textContent='Calcul…';
+ setTimeout(()=>{
+  const ch=[3,5,8,12,20].map(P=>{const r=sim(Object.assign({},SC,{Pch:P}),S);return {n:`Chiller ${P} kW`,v:r.maxTn,run:r.nrun!==null,g:r.maxTg}});
+  const ba=Object.keys(INTER).map(k=>{const r=sim(Object.assign({},SC,{inter:k}),S);return {n:INTER[k].n.split(',')[0],v:r.maxTn,run:r.nrun!==null,g:r.maxTg}});
+  const mx=Math.max(...ch.map(x=>Math.min(x.v,700)),...ba.map(x=>Math.min(x.v,700)));
+  const row=x=>`<div class="hbar"><span>${esc(x.n)}</span><span class="tr"><i style="width:${(100*Math.min(x.v,700)/mx).toFixed(1)}%;background:${x.run?'var(--hot)':'var(--ok)'}"></i></span><b>${x.run?'emballée':fr(x.v,0)+' °C'}</b></div>`;
+  out.innerHTML=`<h3>T max de la voisine selon le chiller</h3>${ch.map(row).join('')}<p class="small mut">Barrière : ${esc(INTER[SC.inter].n)}. Glycol au plus chaud : de ${fr(ch[0].g,0)} à ${fr(ch[ch.length-1].g,0)} °C.</p><h3>T max de la voisine selon la barrière</h3>${ba.map(row).join('')}<p class="small mut">Chiller ${SC.Pch} kW. Rouge : la voisine s’emballe aussi. Un pad conducteur étale la chaleur sur trois cellules : le modèle à une température par cellule le trouve efficace, mais en essai réel les gaz et flammes de la cellule touchée passent outre. Les constructeurs combinent plaque froide et barrière isolante.</p>`},30)};
+
+/* ---------- quiz ---------- */
+const QZ=[
+ ['À 2 L/min dans les canaux de 15 × 3 mm, l’écoulement est…',['turbulent, Re ≈ 15 000','laminaire, Re ≈ 150','en transition, Re ≈ 3000'],1,'Re ≈ 146 : le glycol est visqueux et lent. Il faut donc une corrélation laminaire, pas Dittus-Boelter.','canal'],
+ ['En laminaire établi, doubler le débit multiplie h par…',['environ 2','environ 1,7','presque 1 (seule l’entrée change)'],2,'En laminaire établi, Nu ne dépend que de la géométrie. Le débit ne joue que via la zone d’entrée (nombre de Graetz).','canal'],
+ ['Quelle couche limite le plus le refroidissement dans le cas du rapport ?',['La cellule elle-même','La plaque en aluminium','Le gap-filler'],0,'La conduction dans la cellule (de son sommet à sa base) pèse le plus, l’aluminium presque rien. Changer de plaque pour du cuivre ne sert donc presque à rien.','coupe'],
+ ['Pourquoi un court-circuit interne est-il plus dangereux qu’un externe ?',['Le courant est plus fort','Aucun fusible n’est sur le chemin du courant','Il chauffe le glycol'],1,'Le courant reste dans la cellule : le BMS ne peut pas l’ouvrir. Le séparateur fond, le défaut grandit : c’est la réaction en chaîne.','court-circuit'],
+ ['Un chiller deux fois plus puissant peut-il sauver la cellule en défaut ?',['Oui, si on le déclenche assez tôt','Non, la chaleur reste bloquée dans la cellule','Oui, avec du glycol à 5 °C'],1,'La chaleur doit traverser la cellule et la plaque (environ 0,5 K/W). Le chiller protège les voisines et le reste du pack, pas la cellule touchée.','court-circuit'],
+ ['Qu’est-ce qui protège le mieux la cellule voisine ?',['Un chiller de 20 kW','Une barrière isolante entre cellules','Un débit de glycol plus grand'],1,'Une barrière en aérogel ou en mica ralentit la chaleur qui va vers la voisine, alors qu’un chiller plus gros ne change presque rien. Testez-le avec le bouton de comparaison.','court-circuit']];
+let score=0;
+$('#qz').innerHTML=QZ.map((q,i)=>`<div class="q card" data-q="${i}"><h3>${i+1}. ${q[0]}</h3><div class="opts">${q[1].map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div><div class="ex" hidden></div></div>`).join('');
+$('#qz').onclick=e=>{const b=e.target.closest('.opts button');if(!b)return;const c=b.closest('.q'),q=QZ[+c.dataset.q];if(c.dataset.done)return;c.dataset.done=1;const j=+b.dataset.j;
+ c.querySelectorAll('.opts button').forEach(x=>{if(+x.dataset.j===q[2])x.classList.add('right')});if(j!==q[2])b.classList.add('wrong');else score++;
+ const ex=c.querySelector('.ex');ex.hidden=false;ex.innerHTML=`${j===q[2]?'<b class="okc">Exact.</b> ':'<b class="hot">Pas tout à fait.</b> '}${q[3]} <a href="#${q[4]}">Voir l’onglet</a>`;$('#qz-score b').textContent=score+' / 6'};
+
+/* ---------- navigation ---------- */
+const VIEWS=['accueil','impact','canal','coupe','court-circuit','quiz'];let cur='accueil';
+function route(){const h=location.hash.slice(1);cur=VIEWS.includes(h)?h:'accueil';
+ VIEWS.forEach(v=>{$('#v-'+v).hidden=v!==cur});$$('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===cur)||a.dataset.v===cur&&a.setAttribute('aria-current','page'));
+ $$('#tabs a').forEach(a=>{if(a.dataset.v===cur)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ window.scrollTo(0,0);render()}
+function render(){save();if(cur==='accueil')renderHome();if(cur==='canal')renderCanal();if(cur==='coupe')renderCoupe();if(cur==='court-circuit')renderSC();if(cur==='impact'&&!IP.R)imPrep()}
+window.addEventListener('hashchange',route);
+const ro=new ResizeObserver(()=>{clearTimeout(tmr);tmr=setTimeout(render,150)});ro.observe(document.body);
+sync();scCtl();scPic();imCtl();route();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

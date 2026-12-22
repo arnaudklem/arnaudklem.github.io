@@ -118,7 +118,7 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
   all.forEach(p=>{p.off=new T.Vector3();p.full=new T.Vector3();const g=gc[p.group||p.name].s;
     if(EX){const e=EX[p.group]||[0,0,0];p.full.set(e[0]||0,e[1]||0,e[2]||0);v.copy(p.c).sub(g);p.full.add(new T.Vector3(v.x*(e[3]||0),v.y*(e[4]||0),v.z*(e[5]||0)))}
     else p.full.copy(g).sub(C).multiplyScalar(1.1).addScaledVector(v.copy(p.c).sub(g),.8)});
-  if(EX){const B=new T.Box3();all.forEach(p=>{p.geo.computeBoundingBox();B.union(p.geo.boundingBox.clone().translate(p.full))});far=B.getBoundingSphere(new T.Sphere())}
+  if(EX){const B=new T.Box3();all.forEach(p=>{p.geo.computeBoundingBox();B.union(p.geo.boundingBox.clone().translate(p.full))});world.updateMatrixWorld();far=B.getBoundingSphere(new T.Sphere());far.center.applyMatrix4(world.matrixWorld)}
   let turn=0,running=false,then=0;const ax=new T.Vector3(),pv=new T.Vector3();
   const swing=m=>{const j=m.swing[1],t=turn*(m.rate||1)%1;return m.amp*(1-Math.cos(Math.PI*(t<j?t/j:1-(t-j)/(1-j))))*Math.PI/180};
   function pose1(p){p.mesh.position.copy(p.off);const m=MO[p.mv];if(!m)return;

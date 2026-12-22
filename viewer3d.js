@@ -7,10 +7,14 @@
 const T=window.THREE3,RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const HOT=0xD9641F,STEEL=0xB9C0CA;
 
-async function unpack(key){
+async function inflate(key){
   const s=atob(window.KLEM_MODELS[key]),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
   const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  const n=new DataView(buf).getUint32(0,true),head=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),b0=4+n;
+  const n=new DataView(buf).getUint32(0,true);
+  return {buf,head:JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,n))),b0:4+n};
+}
+async function unpack(key){
+  const {buf,head,b0}=await inflate(key);
   return head.parts.map(p=>{
     const q=new Uint16Array(buf,b0+p.p,p.v*3),pos=new Float32Array(p.v*3);
     for(let i=0;i<q.length;i++){const a=i%3;pos[i]=p.lo[a]+q[i]/65535*(p.hi[a]-p.lo[a])}
@@ -25,6 +29,8 @@ async function unpack(key){
 async function mount(root){
   const stage=root.querySelector('.v3-stage'),keys=root.dataset.v3.split(',');
   const models={};for(const k of keys)models[k]=await unpack(k);
+  /* data-extra: parts from another file, added to the last model */
+  for(const k of (root.dataset.extra||'').split(',').filter(Boolean))models[keys[keys.length-1]].push(...await unpack(k));
   const ren=new T.WebGLRenderer({antialias:true,alpha:true});
   ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.localClippingEnabled=true;
   ren.toneMapping=T.NeutralToneMapping;ren.toneMappingExposure=1.05;
@@ -114,19 +120,53 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
     else p.full.copy(g).sub(C).multiplyScalar(1.1).addScaledVector(v.copy(p.c).sub(g),.8)});
   if(EX){const B=new T.Box3();all.forEach(p=>{p.geo.computeBoundingBox();B.union(p.geo.boundingBox.clone().translate(p.full))});far=B.getBoundingSphere(new T.Sphere())}
   let turn=0,running=false,then=0;const ax=new T.Vector3(),pv=new T.Vector3();
+  const swing=m=>{const j=m.swing[1],t=turn*(m.rate||1)%1;return m.amp*(1-Math.cos(Math.PI*(t<j?t/j:1-(t-j)/(1-j))))*Math.PI/180};
   function pose1(p){p.mesh.position.copy(p.off);const m=MO[p.mv];if(!m)return;
-    const [i,j]=m.swing||[],t=turn*(m.rate||1)%1;
-    /* a swing goes from one end to the other between its two dead points, i then j (fractions of a turn) */
-    const a=m.swing?m.amp*(1-Math.cos(Math.PI*(t<j?t/j:1-(t-j)/(1-j))))*Math.PI/180:-t*2*Math.PI*(m.sign||1);
+        /* a swing goes from one end to the other between its two dead points, i then j (fractions of a turn) */
+    const a=m.swing?swing(m):-(turn*(m.rate||1)%1)*2*Math.PI*(m.sign||1);
     p.mesh.quaternion.setFromAxisAngle(ax.set(...m.axis),a);pv.set(...m.pivot);p.mesh.position.add(pv).sub(v.copy(pv).applyQuaternion(p.mesh.quaternion))}
   function explode(k){all.forEach(p=>{p.off.copy(p.full).multiplyScalar(k);pose1(p)});
     if(EX){span=1+k*(far.radius/ball.radius-1);const d=cam.position.clone().sub(ctr.target);ctr.target.lerpVectors(ball.center,far.center,k);cam.position.copy(ctr.target).add(d)}else span=1+k*.75;rezoom()}
-  function run(on){running=on;then=0;root.querySelectorAll('[data-act="run"]').forEach(b=>{b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?b.dataset.on:b.dataset.off});dirty=true}
+  /* data-nuts: recorded walnuts (tools/noix.py), loaded at the first run. A sample is either in the machine or in the frame of the moving tray */
+  let NU=null,asked=false;
+  async function nuts(){
+    if(asked)return;asked=true;const k=root.dataset.nuts;
+    if(!(window.KLEM_MODELS||{})[k])await new Promise((ok,ko)=>{const x=document.createElement('script');x.src='m-'+k+'.js';x.onload=ok;x.onerror=ko;document.head.appendChild(x)});
+    const {buf,head:h,b0}=await inflate(k),geo={},G=new T.Group();world.add(G);
+    for(const n in h.shapes){const s=h.shapes[n],g=new T.BufferGeometry(),q=new Int16Array(buf,b0+s.p,s.v*3);
+      g.setAttribute('position',new T.BufferAttribute(Float32Array.from(q,x=>x/100),3));
+      g.setAttribute('normal',new T.BufferAttribute(new Int8Array(buf,b0+s.n,s.v*3),3,true));
+      g.setAttribute('color',new T.BufferAttribute(Float32Array.from(new Uint8Array(buf,b0+s.c,s.v*3),x=>Math.pow(x/255,2.2)),3));
+      g.setIndex(new T.BufferAttribute(new Uint16Array(buf,b0+s.i,s.t),1));geo[n]=g}
+    const mat=new T.MeshStandardMaterial({vertexColors:true,metalness:0,roughness:.75,side:T.DoubleSide,clippingPlanes:[clip]});
+    let o=b0+h.d;const B=h.bodies.map(([s,f0,n])=>{const d=new Int16Array(buf.slice(o,o+n*16));o+=n*16;for(let c=0;c<8;c++)for(let i=1;i<n;i++)d[c*n+i]+=d[c*n+i-1];
+      const m=new T.Mesh(geo[s],mat);m.visible=false;G.add(m);return {m,d,f0,n,whole:h.shapes[s].k==='nut'}});
+    NU={h,B,G,mat,tray:MO.tray,loop:h.dur*(+root.dataset.rpm||30)/60};if(running){veil(true);roll()}dirty=true}
+  const qa=new T.Mesh().quaternion,qb=qa.clone(),qt=qa.clone(),va=new T.Vector3(),vb=new T.Vector3(),tp=new T.Vector3();
+  function sample(b,i,q,p){const {d,n}=b;p.set(d[n+i]/20,d[2*n+i]/20,d[3*n+i]/20);q.set(d[4*n+i],d[5*n+i],d[6*n+i],d[7*n+i]).normalize();
+    if(d[i]){p.sub(tp).applyQuaternion(qt).add(tp);q.premultiply(qt)}}
+  function roll(){if(!NU)return;const {h,B,G}=NU,s=turn%NU.loop/NU.loop*h.dur,f=s*h.fps;
+    tp.set(...NU.tray.pivot);qt.setFromAxisAngle(ax.set(...NU.tray.axis),swing(NU.tray));
+    const k=Math.max(0,Math.min(1,(h.dur-s)/.7));NU.mat.transparent=k<1;NU.mat.opacity=k;
+    for(const b of B){const x=f-b.f0,i=Math.floor(x);
+      if(x<0||(b.whole&&i>=b.n)){b.m.visible=false;continue}
+      b.m.visible=true;const j=Math.min(i,b.n-1),l=Math.min(i+1,b.n-1);sample(b,j,qa,va);sample(b,l,qb,vb);
+      b.m.position.copy(va).lerp(vb,x-i);b.m.quaternion.copy(qa).slerp(qb,x-i)}
+    G.visible=true}
+  /* the walls that hide the cracking go translucent while nuts are falling */
+  const HIDE=/^(Outer cylinder|Cylinder blade|Cylinder fasteners|Lid|Lid bearing|Handle|Guide rod and nuts|Guide plate|Plate fasteners|Aluminium profile.*|Corner bracket|Frame fasteners)$/;
+  function veil(on){for(const p of all){if(!HIDE.test(p.name))continue;p.mat.transparent=on;p.mat.opacity=on?.13:1;p.mat.depthWrite=!on;p.mesh.renderOrder=on?2:0;if(p.ed)p.ed.material.opacity=on?.16:.55;p.mat.needsUpdate=true}}
+  function run(on){if(root.dataset.nuts){
+      if(on){go('run');turn=0;nuts().catch(e=>console.warn('nuts',e));if(NU){veil(true);roll()}}
+      else if(running){veil(false);if(NU)NU.G.visible=false}}
+    running=on;then=0;root.querySelectorAll('[data-act="run"]').forEach(b=>{b.setAttribute('aria-pressed',on?'true':'false');b.textContent=on?b.dataset.on:b.dataset.off});dirty=true}
   function setCtl(n,x){root.querySelectorAll('input[data-ctl="'+n+'"]').forEach(i=>i.value=x*100)}
   const cutK=x=>{const a=root.dataset.cut||'x';return (box.max[a]-x)/(box.max[a]-box.min[a])};
-  function go(name){const w=VW[name];if(!w)return;halt();selectGroup(null);const k=w.explode||0,c=w.cut!=null?cutK(w.cut):0;
+  function go(name){const w=VW[name];if(!w)return;halt();if(name!=='run')stop();selectGroup(null);const k=w.explode||0,c=w.cut!=null?cutK(w.cut):0;
     explode(k);section(c);setCtl('explode',k);setCtl('section',c);zoom=w.zoom||1;ctr.target.copy(w.at?new T.Vector3(...w.at):k?far.center:ball.center);
     cam.position.copy(ctr.target).addScaledVector(v.set(...(w.dir||home)).normalize(),1);rezoom();ctr.update();mark(name)}
+  /* pulling apart, picking a part or changing view ends the walnut run */
+  const stop=()=>{if(running&&root.dataset.nuts)run(false)};
   const mark=n=>root.querySelectorAll('[data-pov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pov===n?'true':'false'));
   function section(k){ /* k from 0 (whole) to 1 */
     if(k<=0){clip.constant=1e9}else{const a=root.dataset.cut||'x';clip.normal.set(a==='x'?-1:0,a==='y'?-1:0,a==='z'?-1:0);clip.constant=box.max[a]-k*(box.max[a]-box.min[a])}
@@ -140,7 +180,7 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
   cv.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;
     const r=cv.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(pt,cam);
     const hit=ray.intersectObjects(layers[cur].parts.map(p=>p.mesh),false).find(h=>clip.distanceToPoint(h.point)>=0);
-    const p=hit&&hit.object.userData.name;if(!p||p==='_body'){grouped?selectGroup(null):select(null);return}
+    stop();const p=hit&&hit.object.userData.name;if(!p||p==='_body'){grouped?selectGroup(null):select(null);return}
     if(grouped){const q=hit.object.userData;selectGroup(q.group,layers[cur].parts.find(x=>x.mesh===hit.object));return}
     const b=[...root.querySelectorAll('[data-part]')].find(x=>x.dataset.part===p);if(b)b.click();else if(keys.length===1)select(p)});
   cv.addEventListener('keydown',e=>{const s={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(!s)return;e.preventDefault();halt();
@@ -151,7 +191,7 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
 
   root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
     if(b.dataset.part!=null){halt();const on=b.getAttribute('aria-pressed')==='true';select(on?null:b.dataset.part,b.dataset.name)}
-    else if(b.dataset.group){halt();selectGroup(b.getAttribute('aria-pressed')==='true'?null:b.dataset.group);
+    else if(b.dataset.group){halt();stop();selectGroup(b.getAttribute('aria-pressed')==='true'?null:b.dataset.group);
       if(stage.getBoundingClientRect().bottom<220)root.scrollIntoView({block:'start',behavior:RM?'auto':'smooth'})}
     else if(b.dataset.pov)go(b.dataset.pov);
     else if(b.dataset.act==='run'){halt();run(!running)}
@@ -160,15 +200,15 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
     else if(b.dataset.act==='reset'){run(false);turn=0;grouped?selectGroup(null):select(null);mark(Object.keys(VW)[0]);root.querySelectorAll('input[data-ctl]').forEach(i=>{i.value=0;i.dispatchEvent(new Event('input'))});reset()}
     else if(b.dataset.act==='full'){if(document.fullscreenElement)document.exitFullscreen();else if(root.requestFullscreen)root.requestFullscreen().catch(()=>{})}
   });
-  root.querySelectorAll('input[data-ctl]').forEach(i=>i.addEventListener('input',()=>{halt();mark(null);(i.dataset.ctl==='explode'?explode:section)(i.value/100)}));
+  root.querySelectorAll('input[data-ctl]').forEach(i=>i.addEventListener('input',()=>{halt();mark(null);if(i.dataset.ctl==='explode')stop();(i.dataset.ctl==='explode'?explode:section)(i.value/100)}));
 
   function draw(){if(auto){const o=cam.position.clone().sub(ctr.target).applyAxisAngle(new T.Vector3(0,1,0),.0035);cam.position.copy(ctr.target).add(o);dirty=true}
-    if(running){const n=performance.now();if(then)turn+=Math.min(n-then,100)/60000*(+root.dataset.rpm||30);then=n;all.forEach(p=>p.mv&&pose1(p));dirty=true}
+    if(running){const n=performance.now();if(then)turn+=Math.min(n-then,100)/60000*(+root.dataset.rpm||30);then=n;all.forEach(p=>p.mv&&pose1(p));roll();dirty=true}
     if(ctr.update())dirty=true;if(dirty){dirty=false;
       if(clip.constant<1e8){U.uPr.value.set(cam.projectionMatrix.elements[10],cam.projectionMatrix.elements[14]);U.uPx.value=ren.getPixelRatio()}ren.render(scene,cam);place()}}
   function loop(){raf=0;if(!seen)return;draw();raf=requestAnimationFrame(loop)}
   new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;if(seen){dirty=true;if(!raf)raf=requestAnimationFrame(loop)}}).observe(stage);
-  root.classList.add('ready');root._v3={selectGroup,go,run,at(t){turn=t;all.forEach(pose1);dirty=true},select,stageTo,explode,section,draw,reset,parts:all};
+  root.classList.add('ready');root._v3={selectGroup,go,run,at(t){turn=t;all.forEach(pose1);roll();dirty=true},nuts:()=>NU,select,stageTo,explode,section,draw,reset,parts:all};
 }
 window.KlemViewer={mount};
 })();

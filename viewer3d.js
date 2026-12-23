@@ -52,7 +52,7 @@ gl_FragDepth=gl_FragCoord.z;
 if(!gl_FrontFacing){float z=1.2-vViewPosition.z;gl_FragDepth=clamp(.5+.5*(uPr.x*z+uPr.y)/-z,0.,1.);
 float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1./2.2)),vec3(1.),.42);gl_FragColor=vec4(mix(c*.62,c,smoothstep(0.,1.2*uPx,abs(h-4.5*uPx)-.35*uPx)),opacity);}
 #endif`)}}
-  const layers={};
+  const layers={},AL=root.dataset.alpha?JSON.parse(root.dataset.alpha):{}; /* data-alpha: groups shown translucent by default */
   for(const k of keys){
     const G=new T.Group();world.add(G);const total=models[k].reduce((s,p)=>s+p.tris,0);
     layers[k]={G,parts:models[k].map(p=>{
@@ -60,7 +60,8 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
       capped(mat);
       const m=new T.Mesh(p.geo,mat);m.userData=p;G.add(m);
       let ed=null;if(total<450000&&!/fasteners|nuts$/.test(p.name)){ed=new T.LineSegments(new T.EdgesGeometry(p.geo,28),new T.LineBasicMaterial({color:0x1b2436,transparent:true,opacity:.55,clippingPlanes:[clip]}));m.add(ed)}
-      return {...p,mesh:m,mat,ed,base:mat.color.clone()};
+      const al=AL[p.group]||1;if(al<1){mat.transparent=true;mat.opacity=al;mat.depthWrite=false;m.renderOrder=2;if(ed)ed.material.opacity=.3}
+      return {...p,al,mesh:m,mat,ed,base:mat.color.clone()};
     })};
   }
   const last=keys[keys.length-1];let cur=last;
@@ -94,7 +95,7 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
   function selectGroup(g,part){ /* keeps the colours of the sub-assembly and fades the rest */
     const L=layers[cur];sel=part||null;
     for(const p of L.parts){const on=g==null||p.group===g,hot=part&&p.name===part.name&&p.group===g;
-      p.mat.color.copy(hot?new T.Color(HOT):p.base);p.mat.transparent=!on;p.mat.opacity=on?1:.07;p.mat.depthWrite=on;p.mesh.renderOrder=on?0:1;if(p.ed)p.ed.material.opacity=on?.55:.07;p.mat.needsUpdate=true}
+      p.mat.color.copy(hot?new T.Color(HOT):p.base);const o=g==null?p.al:on?1:.07,full=o===1;p.mat.transparent=!full;p.mat.opacity=o;p.mat.depthWrite=full;p.mesh.renderOrder=full?0:2;if(p.ed)p.ed.material.opacity=g==null&&p.al<1?.3:on?.55:.07;p.mat.needsUpdate=true}
     root.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.group===g?'true':'false'));
     tag.hidden=!sel;if(sel)tag.textContent=sel.name;dirty=true}
   function stageTo(k){

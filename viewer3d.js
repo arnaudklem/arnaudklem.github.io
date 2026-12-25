@@ -71,10 +71,10 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
   const home=(root.dataset.dir||'1,.55,1.25').split(',').map(Number);
   let zoom=1,span=1,dirty=true,seen=false,auto=!RM,raf=0;
   const size=new T.Vector3();box.getSize(size);
-  function dist(){const h=Math.tan(cam.fov*Math.PI/360),r=ball.radius*span*(+root.dataset.fit||.92);return Math.max(r/h,r/(h*cam.aspect)*(pose==='lathe'?(cam.aspect<1.5?1.32:1.05):1))/zoom}
+  function dist(){const h=Math.tan(cam.fov*Math.PI/360),r=ball.radius*span*(+root.dataset.fit||.92);return Math.max(r/h,r/(h*cam.aspect)*(pose==='lathe'?(cam.aspect<1.5?1.32:1.05):1))/zoom*(root.classList.contains('cine')&&stage.clientWidth>900?1.1:1)}
   function reset(){zoom=1;if(root.dataset.explode)span=1;const d=new T.Vector3(...home).normalize();ctr.target.copy(ball.center);cam.position.copy(ball.center).addScaledVector(d,dist());ctr.update();dirty=true}
   function rezoom(){const d=cam.position.clone().sub(ctr.target).normalize();cam.position.copy(ctr.target).addScaledVector(d,dist());dirty=true}
-  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.near=ball.radius/50;cam.far=ball.radius*60;cam.updateProjectionMatrix();rezoom()}
+  function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;const sh=root.classList.contains('cine')&&document.fullscreenElement!==root;if(sh&&w>900)cam.setViewOffset(w,h,-w*.13,root.classList.contains('filming')?0:h*.085,w,h);else if(sh)cam.setViewOffset(w,h,0,-h*.07,w,h);else cam.clearViewOffset();cam.near=ball.radius/50;cam.far=ball.radius*60;cam.updateProjectionMatrix();rezoom()}
   new ResizeObserver(resize).observe(stage);
   resize();reset();
 
@@ -166,6 +166,12 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
   function go(name){const w=VW[name];if(!w)return;halt();if(name!=='run')stop();selectGroup(null);const k=w.explode||0,c=w.cut!=null?cutK(w.cut):0;
     explode(k);section(c);setCtl('explode',k);setCtl('section',c);zoom=w.zoom||1;ctr.target.copy(w.at?new T.Vector3(...w.at):k?far.center:ball.center);
     cam.position.copy(ctr.target).addScaledVector(v.set(...(w.dir||home)).normalize(),1);rezoom();ctr.update();mark(name)}
+  /* data-film: views chained by the page scroll. film(u) shows the state between view floor(u) and the next */
+  const FK=root.dataset.film?JSON.parse(root.dataset.film):null;
+  function film(u){if(!FK)return;auto=false;stop();if(sel||root.querySelector('[data-group][aria-pressed="true"]'))selectGroup(null);
+    const i=Math.min(FK.length-1,Math.floor(u)),j=Math.min(FK.length-1,i+1),q=u-i,st=n=>{const w=VW[n]||{},k=w.explode||0;return {k,cut:w.cut!=null?cutK(w.cut):0,z:w.zoom||1,at:w.at?new T.Vector3(...w.at):k?far.center:ball.center,d:new T.Vector3(...(w.dir||home)).normalize()}},A=st(FK[i]),B=st(FK[j]),m=(a,b)=>a+(b-a)*q,k=m(A.k,B.k);
+    explode(k);section(m(A.cut,B.cut));setCtl('explode',k);setCtl('section',m(A.cut,B.cut));zoom=m(A.z,B.z);ctr.target.lerpVectors(A.at,B.at,q);
+    v.copy(A.d).lerp(B.d,q).normalize().applyAxisAngle(ax.set(0,1,0),Math.sin(q*Math.PI)*.35);cam.position.copy(ctr.target).add(v);rezoom();ctr.update();mark(FK[Math.round(u)])}
   /* pulling apart, picking a part or changing view ends the walnut run */
   const stop=()=>{if(running&&root.dataset.nuts)run(false)};
   const mark=n=>root.querySelectorAll('[data-pov]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.pov===n?'true':'false'));
@@ -209,7 +215,7 @@ float h=mod(gl_FragCoord.x+gl_FragCoord.y,9.*uPx);vec3 c=mix(pow(diffuse,vec3(1.
       if(clip.constant<1e8){U.uPr.value.set(cam.projectionMatrix.elements[10],cam.projectionMatrix.elements[14]);U.uPx.value=ren.getPixelRatio()}ren.render(scene,cam);place()}}
   function loop(){raf=0;if(!seen)return;draw();raf=requestAnimationFrame(loop)}
   new IntersectionObserver(es=>{seen=es[es.length-1].isIntersecting;if(seen){dirty=true;if(!raf)raf=requestAnimationFrame(loop)}}).observe(stage);
-  root.classList.add('ready');root._v3={selectGroup,go,run,at(t){turn=t;all.forEach(pose1);roll();dirty=true},nuts:()=>NU,select,stageTo,explode,section,draw,reset,parts:all};
+  root.classList.add('ready');root._v3={film,resize,selectGroup,go,run,at(t){turn=t;all.forEach(pose1);roll();dirty=true},nuts:()=>NU,select,stageTo,explode,section,draw,reset,parts:all};
 }
 window.KlemViewer={mount};
 })();
